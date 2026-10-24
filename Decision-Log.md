@@ -2,6 +2,52 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-10-24 — V4 team review (approved by Bucket)
+
+### D10. Versioned wire contracts in `packages/contracts`
+- **Chosen:** zod schemas only, no runtime deps. Signal: `signal_id = hash(source + source_id)`, `schema_version`, `priority`, typed numbers per signal type, excerpt capped at ~500 chars, sha256 of the raw bytes. Signals keep only link, excerpt and hash. Decision form: `schema_version`, `signal_id`, `analyst_version`, a role per shelf, and `target_item_id` (existing item or new) picked by the analyst using search, with an `item_key` backstop.
+- **Why:** every stage agrees on one versioned shape; replays and analyst upgrades stay comparable.
+- **Rejected:** untyped JSON between stages; the writer guessing the target item.
+
+### D11. SQL migrations are the source of truth for tables
+- **Chosen:** each migration ships with a rollback; TS types from `supabase gen types`; CI fails on stale types; squawk lints migrations; CI schema-drift check against prod (read-only).
+- **Why:** one source for tables; catches locks, rewrites and drift early. 45 migrations but 1 rollback today.
+- **Rejected:** generating migrations from zod. Supersedes "schemas generate migrations" in D9.
+
+### D12. Database keys
+- **Chosen:** signals `UNIQUE(source, source_id)`; decisions `UNIQUE(signal_id, analyst_version)`; item_signals `(item_id, signal_id)`; item_shelves `(item_id, shelf_id, role)` with exactly one main shelf per item; story_items `(story_id, item_id)`.
+- **Why:** idempotent writes are enforced by the database, not by code.
+
+### D13. Single writer, fixed lock order
+- **Chosen:** one writer via `pg_try_advisory_lock`. Lock order: shelves, then items by ascending id, then stories. `lock_timeout` 2s, `statement_timeout` 10s. Merges are their own decision type and leave a tombstone with `merged_into_id`. Public ids are stable.
+- **Why:** no deadlocks, no lost links when items merge.
+- **Rejected:** deleting merged items; reusing ids.
+
+### D14. One append-only `library_history`
+- **Chosen:** written by the writer in the same transaction; stores only the changed fields.
+- **Why:** full change history at low cost; rollback and audit.
+
+### D15. Queue tables
+- **Chosen:** small queue tables, separate from durable ones; partial index on ready rows; tuned autovacuum; claim 10 at a time; 5 min lease, 60s heartbeat, lease token; error-aware retries; dead-letter list.
+- **Why:** keeps queue churn off the library tables; stale workers can't finish someone else's claim.
+
+### D16. Tool log and search
+- **Chosen:** tool log in daily partitions, cleaned by dropping partitions. Search: FTS + `pg_trgm` aliases with rank fusion. pgvector stays off until a test shows it's needed.
+- **Why:** cheap cleanup with no bloat; start with the simplest search that passes the 20-query test.
+
+### D17. `packages/analyst-tools` over MCP
+- **Chosen:** served over MCP, read-only DB role, typed errors with provenance.
+- **Why:** the analyst can't write; every answer says where it came from.
+
+### D18. Keep the old API shapes
+- **Chosen:** today's response shapes stay alive, so the app and published narratives are untouched. V4 starts fresh from the finalized entity copy.
+- **Why:** no app release needed for the switch-over; clean tables for V4.
+- **Rejected:** shipping an app update tied to the switch.
+
+### Still open
+- Where the workers run. CTO recommends PM2 on the VPS.
+- Alerts are parked; they will go to a bot.
+
 ## 2026-10-24 — MyBoon V4 design (approved by Bucket)
 
 ### D1. One signal shape for every scout

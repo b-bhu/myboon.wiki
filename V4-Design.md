@@ -110,17 +110,31 @@ The analyst **proposes, never writes**:
 ## Round 5: Engineering standards
 - **Layout:** one package per stage: `packages/scout-*`, `packages/analyst`, `packages/entity-manager`, `packages/library-schema`, with shared contracts in one place.
 - **Docs:** every stage has a README (what it does, inputs/outputs, how to run, how it fails, owner) plus a runbook for its alerts.
-- **Schemas once:** data models defined once as schemas that generate both DB migrations and TypeScript types.
+- **Schemas once:** SQL migrations define tables; TypeScript types are generated from them (see D11).
 - **Health:** every stage reports queue length, oldest waiting signal, error rate, cost per signal; alerts go to Bucket.
 - **Scheduled cleanups:** expired tool logs, weekly dead-letter review, database backups; each with a runbook.
 - **Tests:** against real sample signals, must pass in CI before merge.
 - **Definition of done:** a stage is done only when its README, alerts and tests exist.
 
+## Round 6: Team review (Oct 24, 2026)
+Approved by Bucket. Details in [[Decision-Log]] D10–D18.
+- **Contracts:** `packages/contracts`, zod schemas only, versioned. Signal id is `hash(source + source_id)`; signals keep link, ~500-char excerpt and sha256 only. Decision form carries `analyst_version`, a role per shelf, and `target_item_id` picked by the analyst (with an `item_key` backstop).
+- **Tables:** SQL migrations are the source of truth, each with a rollback. Types from `supabase gen types`; CI fails on stale types, lints with squawk, and checks schema drift against prod.
+- **Keys:** signals `(source, source_id)`; decisions `(signal_id, analyst_version)`; item_signals `(item_id, signal_id)`; item_shelves `(item_id, shelf_id, role)`, one main shelf per item; story_items `(story_id, item_id)`.
+- **Writer:** single writer via advisory lock; lock order shelves → items (ascending id) → stories; `lock_timeout` 2s, `statement_timeout` 10s. Merges leave a tombstone with `merged_into_id`; public ids are stable.
+- **History:** one append-only `library_history`, same transaction, changed fields only.
+- **Queues:** small separate tables, partial index on ready rows, claim 10, 5 min lease + 60s heartbeat + lease token, error-aware retries, dead-letter list.
+- **Tool log:** daily partitions, dropped to clean up.
+- **Search:** FTS + `pg_trgm` aliases, rank fusion; pgvector off until a test needs it.
+- **Analyst tools:** `packages/analyst-tools` over MCP, read-only DB role, typed errors with provenance.
+- **Readers:** old API response shapes stay, so the app and published narratives are untouched. V4 starts fresh from the finalized entity copy.
+
 ## Deferred
 - Reader / Library API design (entity endpoint, feeds, versioning, polling vs push) is a **later phase**.
 
 ## Open questions
-- Where alerts go: **Telegram or Slack** (not yet decided).
+- Where the workers run: **CTO recommends PM2 on the VPS**.
+- Alerts: **parked**; they will go to a bot.
 - Analyst accuracy pass mark (~85%) and the low-confidence threshold: **to be tuned**.
 
 See also: [[Decision-Log]]
