@@ -1,0 +1,126 @@
+# MyBoon V4 Design
+
+**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document.
+
+**In one line:** V4 is a headless library of news, context and events, built as four decoupled stages (scout → analyst → entity manager → library) joined by Postgres queues. We build it completely and to production standard, then switch MyBoon over in one go.
+
+## Goal
+- MyBoon V4 is a **headless library** of news, context and events.
+- The **entity system is the backbone**: it drives stories, latest, calendar, tokens and traders.
+- V4 is the **foundation** for everything that comes later, so it is built like a real team would build it: docs, alerts, cleanups, tests.
+
+## Stages overview
+
+```mermaid
+flowchart LR
+  S[Scout stage<br/>one worker per source] --> Q1[(signals queue)]
+  Q1 --> A[Analyst stage<br/>stateless workers]
+  A --> Q2[(decisions queue)]
+  Q2 --> E[Entity manager stage<br/>single writer]
+  E --> L[(Library tables<br/>shelves, items, stories)]
+  A -. low confidence / over limits .-> R[(review queue)]
+  Q1 -. 3 failed tries .-> D[(dead-letter list)]
+  Q2 -. 3 failed tries .-> D
+```
+
+- **Scouts** fetch from one source each and write signals.
+- **Analysts** read signals and propose a decision form. They never write to the library.
+- **Entity manager** is the only writer to the library.
+- **Library** holds shelves (entities), items and stories.
+
+## Round 1: Contracts
+
+### Signal (scout → analyst)
+Every scout sends the same shape:
+
+| Field | Meaning |
+|---|---|
+| source | Which scout/source |
+| source_id | The source's own id for the item |
+| occurred_at | When it happened |
+| fetched_at | When we fetched it |
+| type | `post`, `price_move`, `onchain_event`, `news` |
+| text | Short text |
+| numbers | Structured numbers |
+| link | URL |
+| raw_ids | Raw ids mentioned (tickers, addresses, handles) |
+| unusual_score | Unusual-vs-normal as a number (e.g. 3× usual move) |
+| excerpt + raw_hash | Short excerpt and hash of the raw item; **never full text** |
+
+- Duplicates are removed **at the scout**, keyed on `source + source_id`.
+
+### Decision form (analyst → entity manager)
+The analyst **proposes, never writes**:
+- Main shelf (the **cause**, not the named subject) and any second shelves.
+- Keep or skip, with a reason.
+- Confidence score.
+- Write-up, numbers, source and a short quote.
+- Low confidence → **review queue** (threshold tuned later).
+- The analyst may **suggest** new shelves only; Bucket approves shelves weekly.
+
+### Library API to readers
+**Deferred** to a later phase. Build the library first. Every item keeps its **source and time** so the reader side has what it needs later.
+
+## Round 2: Data model
+- **Shelves (entities)** keep the 9 types from the cleanup: organization, asset, protocol, person, topic, place, event, product, regulation. No new types without Bucket's approval.
+- **Shelf card:** what it is, why it moves markets, what belongs, what doesn't. The analyst reads it before filing.
+- **Item (book):** one write-up of one real-world thing that happened. Many signals can point to one item (ten posts about one oil spike = one item).
+- An item has **one main shelf** (the cause) plus **"also affects"** links.
+- **Story:** a chain of items over time (e.g. "Strait of Hormuz closure"), kept separate from shelves.
+- **Recurring events** (e.g. CPI): one shelf with dated release items (expected, actual, previous).
+- **Shelf-to-shelf links** are typed (e.g. Iran → oil → USD) and Bucket-approved.
+- **History:** every change keeps who, when and why instead of overwriting, so we can replay or roll back.
+
+## Round 3: Stages
+
+### Scout
+- One small worker per source; adding a source = adding a worker.
+- A failed scout retries on its next run, alerts if down > 1 hour, never blocks other scouts.
+
+### Queues
+- To-do-list tables in the Supabase Postgres database.
+- Claimed with leases (`FOR UPDATE SKIP LOCKED`), at most 3 tries, then a dead-letter list.
+- Expired leases are picked up by another worker.
+- A dedicated queue tool (Redis/broker) only if volume demands it; only the queue layer would change.
+
+### Analyst
+- Stateless workers; scale by adding more.
+- Cheap pre-filter drops obvious noise before the AI step.
+- Two priority levels (urgent signals jump the queue).
+- Limits: ~10 tool calls, 20 s per call, 3 min per signal; anything over goes to review.
+- Every tool call logged as a structured snapshot plus a hash, never full text.
+- Replay: old signals can be run in dry-run through a new analyst version and compared before switching.
+- Runtime: Hermes (GLM `glm-5.3-flash` on Ollama Cloud) with an analyst skill, using one TypeScript tool registry exposed over MCP. **Tools only read.** It checks our own data first; outside tools only confirm.
+
+### Entity manager
+- The only writer. Saves everything for a signal in **one transaction**, idempotent (does nothing if run twice).
+- Also merges duplicate items and keeps stories up to date.
+
+## Round 4: Prove-first and switch-over plan
+1. **Fix #418 first** (it takes ~94% of database time on the DB V4 shares).
+2. **Two throwaway proofs:**
+   - (a) Analyst files ~50 real signals; pass mark ~85% correct main shelf.
+   - (b) Library search relevance with DB Guy's 20-query test (Postgres full-text search + `pg_trgm`, pgvector later, rank fusion).
+3. **Thin end-to-end path:** one scoped scout (news) → analyst → entity manager → library.
+4. **Starting shelves** come from the cleaned entities in `cleanup.sqlite`, after Bucket signs off the cleanup migration.
+5. **Add sources one at a time:** Polymarket, then onchain, then X; each only after the previous one is stable for a week.
+6. **No running alongside the old pipeline.** The old pipeline is broken and we are pre-beta, so V4 is built completely and MyBoon switches over in one go.
+7. **Quality over speed:** ~2 weeks perfecting the scout is fine.
+
+## Round 5: Engineering standards
+- **Layout:** one package per stage: `packages/scout-*`, `packages/analyst`, `packages/entity-manager`, `packages/library-schema`, with shared contracts in one place.
+- **Docs:** every stage has a README (what it does, inputs/outputs, how to run, how it fails, owner) plus a runbook for its alerts.
+- **Schemas once:** data models defined once as schemas that generate both DB migrations and TypeScript types.
+- **Health:** every stage reports queue length, oldest waiting signal, error rate, cost per signal; alerts go to Bucket.
+- **Scheduled cleanups:** expired tool logs, weekly dead-letter review, database backups; each with a runbook.
+- **Tests:** against real sample signals, must pass in CI before merge.
+- **Definition of done:** a stage is done only when its README, alerts and tests exist.
+
+## Deferred
+- Reader / Library API design (entity endpoint, feeds, versioning, polling vs push) is a **later phase**.
+
+## Open questions
+- Where alerts go: **Telegram or Slack** (not yet decided).
+- Analyst accuracy pass mark (~85%) and the low-confidence threshold: **to be tuned**.
+
+See also: [[Decision-Log]]

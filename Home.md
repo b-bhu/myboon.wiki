@@ -1,1 +1,3 @@
-Welcome to the myboon wiki!
+# MyBoon Wiki
+- [[V4-Design]]
+- [[Decision-Log]]
