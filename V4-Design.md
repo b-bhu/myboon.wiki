@@ -2,10 +2,12 @@
 
 **Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document.
 
-**In one line:** V4 is a headless library of news, context and events, built as four decoupled stages (scout → analyst → entity manager → library) joined by Postgres queues. We build it completely and to production standard, then switch MyBoon over in one go.
+> Naming (Oct 25): the component formerly called "library" is now **Atlas** (`atlas` schema).
+
+**In one line:** V4 is Atlas, a headless store of news, context and events, built as four decoupled stages (scout → analyst → entity manager → Atlas) joined by Postgres queues. We build it completely and to production standard, then switch MyBoon over in one go.
 
 ## Goal
-- MyBoon V4 is a **headless library** of news, context and events.
+- MyBoon V4 is **Atlas**, a headless store of news, context and events.
 - The **entity system is the backbone**: it drives stories, latest, calendar, tokens and traders.
 - V4 is the **foundation** for everything that comes later, so it is built like a real team would build it: docs, alerts, cleanups, tests.
 
@@ -17,16 +19,16 @@ flowchart LR
   Q1 --> A[Analyst stage<br/>stateless workers]
   A --> Q2[(decisions queue)]
   Q2 --> E[Entity manager stage<br/>single writer]
-  E --> L[(Library tables<br/>shelves, items, stories)]
+  E --> L[(Atlas tables<br/>shelves, items, stories)]
   A -. low confidence / over limits .-> R[(review queue)]
   Q1 -. 3 failed tries .-> D[(dead-letter list)]
   Q2 -. 3 failed tries .-> D
 ```
 
 - **Scouts** fetch from one source each and write signals.
-- **Analysts** read signals and propose a decision form. They never write to the library.
-- **Entity manager** is the only writer to the library.
-- **Library** holds shelves (entities), items and stories.
+- **Analysts** read signals and propose a decision form. They never write to Atlas.
+- **Entity manager** is the only writer to Atlas.
+- **Atlas** holds shelves (entities), items and stories.
 
 ## Round 1: Contracts
 
@@ -58,8 +60,8 @@ The analyst **proposes, never writes**:
 - Low confidence → **review queue** (threshold tuned later).
 - The analyst may **suggest** new shelves only; Bucket approves shelves weekly.
 
-### Library API to readers
-**Deferred** to a later phase. Build the library first. Every item keeps its **source and time** so the reader side has what it needs later.
+### Atlas API to readers
+**Deferred** to a later phase. Build Atlas first. Every item keeps its **source and time** so the reader side has what it needs later.
 
 ## Round 2: Data model
 - **Shelves (entities)** keep the 9 types from the cleanup: organization, asset, protocol, person, topic, place, event, product, regulation. No new types without Bucket's approval.
@@ -100,15 +102,15 @@ The analyst **proposes, never writes**:
 1. **Fix #418 first** (it takes ~94% of database time on the DB V4 shares).
 2. **Two throwaway proofs:**
    - (a) Analyst files ~50 real signals; pass mark ~85% correct main shelf.
-   - (b) Library search relevance with DB Guy's 20-query test (Postgres full-text search + `pg_trgm`, pgvector later, rank fusion).
-3. **Thin end-to-end path:** one scoped scout (news) → analyst → entity manager → library.
+   - (b) Atlas search relevance with DB Guy's 20-query test (Postgres full-text search + `pg_trgm`, pgvector later, rank fusion).
+3. **Thin end-to-end path:** one scoped scout (news) → analyst → entity manager → Atlas.
 4. **Starting shelves** come from the cleaned entities in `cleanup.sqlite`, after Bucket signs off the cleanup migration.
 5. **Add sources one at a time:** Polymarket, then onchain, then X; each only after the previous one is stable for a week.
 6. **No running alongside the old pipeline.** The old pipeline is broken and we are pre-beta, so V4 is built completely and MyBoon switches over in one go.
 7. **Quality over speed:** ~2 weeks perfecting the scout is fine.
 
 ## Round 5: Engineering standards
-- **Layout:** one package per stage: `packages/scout-*`, `packages/analyst`, `packages/entity-manager`, `packages/library-schema`, with shared contracts in one place.
+- **Layout:** one package per stage: `packages/scout-*`, `packages/analyst`, `packages/entity-manager`, `packages/atlas-schema`, with shared contracts in one place.
 - **Docs:** every stage has a README (what it does, inputs/outputs, how to run, how it fails, owner) plus a runbook for its alerts.
 - **Schemas once:** SQL migrations define tables; TypeScript types are generated from them (see D11).
 - **Health:** every stage reports queue length, oldest waiting signal, error rate, cost per signal; alerts go to Bucket.
@@ -122,7 +124,7 @@ Approved by Bucket. Details in [[Decision-Log]] D10–D18.
 - **Tables:** SQL migrations are the source of truth, each with a rollback. Types from `supabase gen types`; CI fails on stale types, lints with squawk, and checks schema drift against prod.
 - **Keys:** signals `(source, source_id)`; decisions `(signal_id, analyst_version)`; item_signals `(item_id, signal_id)`; item_shelves `(item_id, shelf_id, role)`, one main shelf per item; story_items `(story_id, item_id)`.
 - **Writer:** single writer via advisory lock; lock order shelves → items (ascending id) → stories; `lock_timeout` 2s, `statement_timeout` 10s. Merges leave a tombstone with `merged_into_id`; public ids are stable.
-- **History:** one append-only `library_history`, same transaction, changed fields only.
+- **History:** one append-only `atlas.history`, same transaction, changed fields only.
 - **Queues:** small separate tables, partial index on ready rows, claim 10, 5 min lease + 60s heartbeat + lease token, error-aware retries, dead-letter list.
 - **Tool log:** daily partitions, dropped to clean up.
 - **Search:** FTS + `pg_trgm` aliases, rank fusion; pgvector off until a test needs it.
@@ -130,7 +132,7 @@ Approved by Bucket. Details in [[Decision-Log]] D10–D18.
 - **Readers:** old API response shapes stay, so the app and published narratives are untouched. V4 starts fresh from the finalized entity copy.
 
 ## Deferred
-- Reader / Library API design (entity endpoint, feeds, versioning, polling vs push) is a **later phase**.
+- Reader / Atlas API design (entity endpoint, feeds, versioning, polling vs push) is a **later phase**.
 
 ## Open questions
 - Where the workers run: **CTO recommends PM2 on the VPS**.

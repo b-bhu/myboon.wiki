@@ -23,13 +23,13 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 - **Why:** no deadlocks, no lost links when items merge.
 - **Rejected:** deleting merged items; reusing ids.
 
-### D14. One append-only `library_history`
+### D14. One append-only `atlas.history`
 - **Chosen:** written by the writer in the same transaction; stores only the changed fields.
 - **Why:** full change history at low cost; rollback and audit.
 
 ### D15. Queue tables
 - **Chosen:** small queue tables, separate from durable ones; partial index on ready rows; tuned autovacuum; claim 10 at a time; 5 min lease, 60s heartbeat, lease token; error-aware retries; dead-letter list.
-- **Why:** keeps queue churn off the library tables; stale workers can't finish someone else's claim.
+- **Why:** keeps queue churn off Atlas tables; stale workers can't finish someone else's claim.
 
 ### D16. Tool log and search
 - **Chosen:** tool log in daily partitions, cleaned by dropping partitions. Search: FTS + `pg_trgm` aliases with rank fusion. pgvector stays off until a test shows it's needed.
@@ -58,14 +58,14 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 ### D2. Analyst proposes, never writes
 - **Chosen:** decision form with main shelf (cause), second shelves, keep/skip + reason, confidence, write-up, numbers, source, quote. Low confidence → review queue. New shelves suggest-only, Bucket approves weekly.
 - **Why:** one controlled writer; mistakes are reviewable; shelves stay curated.
-- **Rejected:** analyst writing directly to the library; analyst creating shelves.
+- **Rejected:** analyst writing directly to Atlas; analyst creating shelves.
 
 ### D3. Defer the reader/API design
-- **Chosen:** build the library first; design the API in a later phase. Keep source and time on every item.
-- **Why:** focus; the reader side needs a solid library first.
+- **Chosen:** build Atlas first; design the API in a later phase. Keep source and time on every item.
+- **Why:** focus; the reader side needs Atlas to be solid first.
 - **Rejected:** designing `/v1/` entity and feed endpoints now.
 
-### D4. Library data model
+### D4. Atlas data model
 - **Chosen:** 9 shelf types from the cleanup; shelf cards; item = one real-world event many signals point to; one main shelf + "also affects"; stories separate from shelves; recurring events as one shelf with dated releases; typed, approved shelf links; full change history.
 - **Why:** fixes V3's one-item-per-post duplication; supports replay and rollback.
 - **Rejected:** new types without approval; one item per signal; overwriting changes.
