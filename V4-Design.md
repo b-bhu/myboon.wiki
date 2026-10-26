@@ -97,13 +97,13 @@ flowchart LR
   J -->|adds nothing| P[(Parked: adds-nothing)]
   J -->|below cutoff| CR[(Content review queue)]
   J -->|none| J2{Jev: deserves own entity?}
-  J2 -->|yes + GLM fields pass validation| PE[(proposed_entities: daily human review)]
-  J2 -->|no / invalid| DEL[Signal deleted, 30-day log line]
+  J2 -->|yes + GLM fields pass validation| PE[(proposed_entities: daily human review; signal parked until decided)]
+  J2 -->|no / invalid| DEL[Signal deleted, raw text + log line kept ~90 days]
   Q -.infra failures after retries.-> DL[(Dead letters: engineering)]
 ```
 
 **Who does what**
-- **Code** fetches everything (alias shortlist, latest 5 raw items per entity) and validates every answer before any write.
+- **Code** fetches everything (alias shortlist after per-pair token/project routing, 5 time-sampled raw items per entity) and validates every answer before any write.
 - **Jev** (TypeSafe decision model) makes every decision from fixed answers, with real probabilities.
 - **GLM** only writes text: the one-line item update and the fields for a proposed entity (name, slug, type, aliases, summary).
 - **Entity manager** is the only writer. It writes the item first, and GLM text follows.
@@ -112,6 +112,14 @@ flowchart LR
 **Rules**
 - One main entity per signal; no related entities, no Gate/dedup stage, no escalation to a stronger model.
 - Provisional cutoffs: entity ≥ 0.85 and ≥ 0.30 ahead of the runner-up; item ≥ 0.70 and ≥ 0.20 ahead. Recalibrate after a few hundred labels. Smoke test: 10 real signals by hand.
+
+**Accepted fixes (Oct 26, 2026, [[Decision-Log]] D25–D29)**
+- **Time-sampled items:** each candidate entity's 5 raw items are the newest item plus the newest item from each recent week, so a story that has been quiet for weeks stays visible to Jev.
+- **Token/project routing:** Bucket sets a rule per token/project pair (e.g. $UNI vs Uniswap) saying which entity shared news goes to; code applies it to the shortlist before Jev runs.
+- **Yes-path signals parked:** a signal whose entity is proposed waits until the proposal is decided, then is reprocessed (onto the new entity if approved).
+- **Deleted "none" signals:** raw text and the Jev log line are kept ~90 days (replaces 30), so they can be replayed after an alias fix or a new entity.
+- **Proposal queue hygiene:** dedupe against pending proposals as well as the catalog; repeats merge into one proposal with a signal count; rejected names are remembered; one approval at a time; review outcomes include "missing alias of an existing entity".
+- **Hard limit:** main entity only, so a signal about two tokens appears on one timeline only, even when fixed by hand.
 - Reliability: saved per-signal states with time-limited claims and a sweeper; one item max per signal (unique key); one writer per entity, items ordered by signal time; every Jev call logged (input, answer, probability, model version); Postgres as the queue; stages are independent, so when Jev is down, signals wait; shadow mode for a few days before real writes.
 
 ### Entity manager

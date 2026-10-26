@@ -4,6 +4,29 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 
 ## 2026-10-26 — V4 analyst design (locked by Bucket)
 
+### D29. Proposal queue hygiene
+- **Chosen:** dedupe proposals against pending proposals and the catalog; repeats merge into one proposal with a signal count; remember rejected names; one approval at a time; "missing alias of an existing entity" is a review outcome.
+- **Why:** bursts and spam would otherwise flood daily review with duplicates; alias gaps get fixed at the source.
+
+### D28. Deleted "none" signals kept ~90 days
+- **Chosen:** raw text and the Jev log line are kept ~90 days, then deleted. Replaces the 30-day log-only rule in D21.
+- **Why:** lets us replay after an alias fix or a later-approved entity; storage is negligible.
+
+### D27. Yes-path signals parked until the proposal is decided
+- **Chosen:** signals behind a proposed entity wait; on approval they are reprocessed onto the new entity, otherwise handled as "no".
+- **Why:** new entities shouldn't start with empty timelines or lose their launch news.
+
+### D26. Per-pair token/project routing rules
+- **Chosen:** Bucket sets, per token/project pair, which entity shared news goes to; code applies the rule to the shortlist before Jev.
+- **Why:** near-identical timelines would split Jev's probability, flood review or misattribute the most common case.
+- **Rejected:** a per-signal human click to choose token vs project.
+
+### D25. Time-sampled raw items
+- **Chosen:** each candidate's 5 raw items = newest item + newest item per recent week (still raw, still 5 entities × 5 items).
+- **Why:** quiet long-running stories (e.g. a court case) stayed invisible behind recent price news and got split.
+- **Rejected:** a bigger window; age tags alone.
+- **Hard limit noted:** main entity only (D20) means a two-token signal can't appear on both timelines, even by hand.
+
 ### D19. No Gate/dedup stage for now
 - **Chosen:** scout → signal_queue → analyst → entity manager. "Adds nothing" signals are parked as future dedup data.
 - **Why:** one source today; dedup returns with X sources.
