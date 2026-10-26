@@ -2,6 +2,36 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-10-26 — V4 analyst design (locked by Bucket)
+
+### D19. No Gate/dedup stage for now
+- **Chosen:** scout → signal_queue → analyst → entity manager. "Adds nothing" signals are parked as future dedup data.
+- **Why:** one source today; dedup returns with X sources.
+- **Rejected:** a Gate stage before the analyst.
+
+### D20. Code fetches, Jev decides, GLM writes
+- **Chosen:** code does all reads; Jev (TypeSafe decision model) answers fixed questions with probabilities; GLM only writes text. Linker = code alias shortlist of ~5 entities; Story = one Jev call over 5 entities × latest 5 raw items, picking entity + item / "new story" / "adds nothing". One main entity only.
+- **Why:** Jev was 4/4 in ~2 s vs GLM 3/4 in 85 s; real probabilities make cutoffs possible.
+- **Rejected:** GLM tool loops for decisions; related entities; story-thread summaries; Story seeing only the Linker's pick.
+
+### D21. No match → proposed entity or delete
+- **Chosen:** Jev yes/no "deserves own entity?". Yes → GLM fills name, slug, type, aliases, summary; code checks completeness and name/slug/alias clashes → `proposed_entities`, reviewed daily by Bucket + CTO. No (or invalid) → delete the signal, keep a Jev log line (signal id, shortlist, answer, probability) for 30 days.
+- **Why:** no junk kept, and no unreviewed entities.
+- **Rejected:** auto-creating entities (later: the analyst marks confident proposals, and the entity manager decides).
+
+### D22. Reliability rules
+- **Chosen:** per-signal saved states with time-limited claims + sweeper; unique key so one signal makes at most one item; one writer per entity, ordered by signal time; log every Jev call; dead letters → engineering, low-probability parks → content review; item first, GLM text after; Postgres as queue; independent stages; shadow mode before real writes.
+- **Why:** reviewed by GLM 5.3 and DeepSeek V4 Pro. Downstream (content, app, public APIs) can't absorb lost or duplicate items.
+- **Rejected:** a separate queue system.
+
+### D23. Provisional cutoffs
+- **Chosen:** entity ≥ 0.85 and ≥ 0.30 margin; item ≥ 0.70 and ≥ 0.20 margin; 10-signal hand-run smoke test; recalibrate after a few hundred labels.
+- **Rejected:** escalating unsure cases to a stronger model.
+
+### D24. PM2 process names
+- **Chosen:** `myboon-scout`, `myboon-analyst`, `myboon-entity-manager`, `myboon-api`. `editor-draft` and `publish-narrative` are kept stopped.
+- **Why:** one PM2 process per V4 stage, so the names map directly to the stages.
+
 ## 2026-10-24 — V4 team review (approved by Bucket)
 
 ### D10. Versioned wire contracts in `packages/contracts`

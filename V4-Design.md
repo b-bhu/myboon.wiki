@@ -86,13 +86,33 @@ The analyst **proposes, never writes**:
 - A dedicated queue tool (Redis/broker) only if volume demands it; only the queue layer would change.
 
 ### Analyst
-- Stateless workers; scale by adding more.
-- Cheap pre-filter drops obvious noise before the AI step.
-- Two priority levels (urgent signals jump the queue).
-- Limits: ~10 tool calls, 20 s per call, 3 min per signal; anything over goes to review.
-- Every tool call logged as a structured snapshot plus a hash, never full text.
-- Replay: old signals can be run in dry-run through a new analyst version and compared before switching.
-- Runtime: Hermes (GLM `glm-5.3-flash` on Ollama Cloud) with an analyst skill, using one TypeScript tool registry exposed over MCP. **Tools only read.** It checks our own data first; outside tools only confirm.
+> **Updated Oct 26, 2026 (locked by Bucket, [[Decision-Log]] D19–D24, issue #477).** Replaces the earlier Hermes/tool-loop analyst described above.
+
+```mermaid
+flowchart LR
+  S[Scout] --> Q[(signal_queue)]
+  Q --> L[Linker: code alias lookup ~5 entities]
+  L --> J{Jev, one call: entity + item / new story / adds nothing}
+  J -->|item or new story| EM[Entity manager writes item, then GLM adds text]
+  J -->|adds nothing| P[(Parked: adds-nothing)]
+  J -->|below cutoff| CR[(Content review queue)]
+  J -->|none| J2{Jev: deserves own entity?}
+  J2 -->|yes + GLM fields pass validation| PE[(proposed_entities: daily human review)]
+  J2 -->|no / invalid| DEL[Signal deleted, 30-day log line]
+  Q -.infra failures after retries.-> DL[(Dead letters: engineering)]
+```
+
+**Who does what**
+- **Code** fetches everything (alias shortlist, latest 5 raw items per entity) and validates every answer before any write.
+- **Jev** (TypeSafe decision model) makes every decision from fixed answers, with real probabilities.
+- **GLM** only writes text: the one-line item update and the fields for a proposed entity (name, slug, type, aliases, summary).
+- **Entity manager** is the only writer. It writes the item first, and GLM text follows.
+- **Bucket + CTO** review `proposed_entities` daily. Entities are never auto-created.
+
+**Rules**
+- One main entity per signal; no related entities, no Gate/dedup stage, no escalation to a stronger model.
+- Provisional cutoffs: entity ≥ 0.85 and ≥ 0.30 ahead of the runner-up; item ≥ 0.70 and ≥ 0.20 ahead. Recalibrate after a few hundred labels. Smoke test: 10 real signals by hand.
+- Reliability: saved per-signal states with time-limited claims and a sweeper; one item max per signal (unique key); one writer per entity, items ordered by signal time; every Jev call logged (input, answer, probability, model version); Postgres as the queue; stages are independent, so when Jev is down, signals wait; shadow mode for a few days before real writes.
 
 ### Entity manager
 - The only writer. Saves everything for a signal in **one transaction**, idempotent (does nothing if run twice).
@@ -135,7 +155,7 @@ Approved by Bucket. Details in [[Decision-Log]] D10–D18.
 - Reader / Atlas API design (entity endpoint, feeds, versioning, polling vs push) is a **later phase**.
 
 ## Open questions
-- Where the workers run: **CTO recommends PM2 on the VPS**.
+- Where the workers run: **settled Oct 26: PM2 on the VPS** (`myboon-scout`, `myboon-analyst`, `myboon-entity-manager`, `myboon-api`; see D24).
 - Alerts: **parked**; they will go to a bot.
 - Analyst accuracy pass mark (~85%) and the low-confidence threshold: **to be tuned**.
 
