@@ -86,7 +86,7 @@ The analyst **proposes, never writes**:
 - A dedicated queue tool (Redis/broker) only if volume demands it; only the queue layer would change.
 
 ### Analyst
-> **Updated Oct 26, 2026 (locked by Bucket, [[Decision-Log]] D19–D24, issue #477).** Replaces the earlier Hermes/tool-loop analyst described above.
+> **Updated Oct 26, 2026 (locked by Bucket, [[Decision-Log]] D19–D24).** Replaces the earlier Hermes/tool-loop analyst described above.
 
 ```mermaid
 flowchart LR
