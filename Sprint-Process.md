@@ -12,4 +12,4 @@ At the end of each sprint, Bucket and CTO hold a grooming call:
 4. **Record:** CTO writes a short note for the call below and creates the next milestone.
 
 ## Grooming log
-- _Sprint 1 (Oct 15–28): grooming call on Oct 28._
+- _Sprint 1 (Oct 15–28): grooming call on Oct 28 at 8 PM IST._

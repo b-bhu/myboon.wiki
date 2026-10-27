@@ -2,6 +2,31 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-10-27 — V4 foundation and sprint plan (approved by Bucket)
+
+### D34. Sprint plan
+- **Chosen:** Sprint 1 ends with the full V4 foundation ready and every process running properly. Sprint 2 rethinks the downstream stages ( and publisher), since both are old. Grooming call on Oct 28 at 8 PM IST.
+- **Why:** downstream can't be redesigned on a foundation that isn't running end to end.
+
+### D33. Migration-history drift fix
+- **Chosen:** [#491](https://github.com/b-bhu/myboon/issues/491) / [PR #492](https://github.com/b-bhu/myboon/pull/492) adds the 2 prod-only Oct 25 security migrations to the repo (no schema change; reverting the PR is the rollback). Part 2, after the merge: rename the 4 atlas history rows on prod to match the repo.
+- **Why:** repo and prod migration history must match for the CI schema-drift check (D11).
+
+### D32. Linker + Story
+- **Chosen:** [#479](https://github.com/b-bhu/myboon/issues/479), [PR #490](https://github.com/b-bhu/myboon/pull/490). The Linker shortlists up to 5 entities in memory, with routing rules applied before that cap. Story shows up to 5 items per entity. A decision is saved in one go together with the signal's status; low-confidence or conflicting picks are parked with a reason. Routing rules (D26) are runner config, not a table; they default to empty and are checked when loaded.
+- **Probability from the single answer:** entity probability = sum over that entity's options, margin measured against the next entity ("adds nothing" counts as one entity). Item probability = the chosen option, margin measured against the runner-up in the same entity. Cutoffs as in D23.
+- **Why:** one Jev call gives both the entity and the item choice; no extra state to store.
+- **Rejected:** a routing-rules table.
+
+### D31. Jev default, Clef fallback and shadow
+- **Chosen:** Jev is the default decider while credits last. Clef (Ollama Cloud) takes over on any Jev failure, including a 429 or 402 (treated as out of credit) and a hard deadline. Clef also runs side by side as a shadow; only Jev's pick counts. Jev gets dropped once its credits run out.
+- **Why:** no stalls when Jev fails; the shadow builds the record for switching to Clef.
+
+### D30. Four main tables for V4 storage
+- **Chosen:** , , , . In-flight state stays in memory. Signal status and claims live on  (claimed with SKIP LOCKED, a claim expiry, and an attempts cap after which the signal is marked dead).  and  were dropped ([PR #488](https://github.com/b-bhu/myboon/pull/488), merged; migration applied to prod). Each stage moves on only once the previous one has finished; the entity manager fully trusts the analyst's decision and just files it. Backfilled signals don't need fresh processing.
+- **Why:** keep tables minimal.
+- **Rejected:** the V1–V3 habit of adding a new table for each concern. Supersedes the separate queue tables in D15 and  in D19.
+
 ## 2026-10-26 — V4 analyst design (locked by Bucket)
 
 ### D29. Proposal queue hygiene
