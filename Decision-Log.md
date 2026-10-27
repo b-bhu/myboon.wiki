@@ -5,7 +5,7 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 ## 2026-10-27 — V4 foundation and sprint plan (approved by Bucket)
 
 ### D34. Sprint plan
-- **Chosen:** Sprint 1 ends with the full V4 foundation ready and every process running properly. Sprint 2 rethinks the downstream stages ( and publisher), since both are old. Grooming call on Oct 28 at 8 PM IST.
+- **Chosen:** Sprint 1 ends with the full V4 foundation ready and every process running properly. Sprint 2 rethinks the downstream stages (`editor-draft` and publisher), since both are old. Grooming call on Oct 28 at 8 PM IST.
 - **Why:** downstream can't be redesigned on a foundation that isn't running end to end.
 
 ### D33. Migration-history drift fix
@@ -23,9 +23,9 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 - **Why:** no stalls when Jev fails; the shadow builds the record for switching to Clef.
 
 ### D30. Four main tables for V4 storage
-- **Chosen:** , , , . In-flight state stays in memory. Signal status and claims live on  (claimed with SKIP LOCKED, a claim expiry, and an attempts cap after which the signal is marked dead).  and  were dropped ([PR #488](https://github.com/b-bhu/myboon/pull/488), merged; migration applied to prod). Each stage moves on only once the previous one has finished; the entity manager fully trusts the analyst's decision and just files it. Backfilled signals don't need fresh processing.
+- **Chosen:** `signals`, `decisions`, `entities`, `entity_items`. In-flight state stays in memory. Signal status and claims live on `atlas.signals` (claimed with SKIP LOCKED, a claim expiry, and an attempts cap after which the signal is marked dead). `signal_queue` and `enqueued_at` were dropped ([PR #488](https://github.com/b-bhu/myboon/pull/488), merged; migration applied to prod). Each stage moves on only once the previous one has finished; the entity manager fully trusts the analyst's decision and just files it. Backfilled signals don't need fresh processing.
 - **Why:** keep tables minimal.
-- **Rejected:** the V1–V3 habit of adding a new table for each concern. Supersedes the separate queue tables in D15 and  in D19.
+- **Rejected:** the V1–V3 habit of adding a new table for each concern. Supersedes the separate queue tables in D15 and `signal_queue` in D19.
 
 ## 2026-10-26 — V4 analyst design (locked by Bucket)
 
