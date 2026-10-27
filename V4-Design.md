@@ -1,10 +1,32 @@
 # MyBoon V4 Design
 
-**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document.
+**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026); older sections are kept and marked where superseded.
 
 > Naming (Oct 25): the component formerly called "library" is now **Atlas** (`atlas` schema).
 
-**In one line:** V4 is Atlas, a headless store of news, context and events, built as four decoupled stages (scout → analyst → entity manager → Atlas) joined by Postgres queues. We build it completely and to production standard, then switch MyBoon over in one go.
+**In one line:** V4 is Atlas, a headless store of news, context and events, built as four decoupled stages (scout → analyst → entity manager → Atlas) joined by Postgres queues. _(Oct 27: no queue tables; status and claims live on `atlas.signals`, see D30.)_ We build it completely and to production standard, then switch MyBoon over in one go.
+
+## Current design (Oct 27, 2026)
+Approved by Bucket. Details in [[Decision-Log]] D30–D34. This section wins wherever older sections disagree.
+
+```mermaid
+flowchart LR
+  SC[Scout] --> SIG[(signals<br/>status + claims)]
+  SIG --> AN[Analyst<br/>Linker + Story, Jev / Clef]
+  AN --> DEC[(decisions)]
+  DEC --> EM[Entity manager]
+  EM --> ENT[(entities)]
+  EM --> EI[(entity_items)]
+```
+
+- **Four main tables:** `signals`, `decisions`, `entities`, `entity_items`. In-flight state stays in memory. We're stopping the V1–V3 habit of adding a new table for each concern.
+- **Status and claims on `atlas.signals`:** claimed with SKIP LOCKED, a claim expiry, and an attempts cap after which the signal is marked dead. `signal_queue` and `enqueued_at` were dropped ([PR #488](https://github.com/b-bhu/myboon/pull/488), merged; migration applied to prod).
+- **Each stage moves on only once the previous one has finished.** The entity manager fully trusts the analyst's decision and just files it. Backfilled signals don't need fresh processing.
+- **Linker + Story** ([#479](https://github.com/b-bhu/myboon/issues/479), [PR #490](https://github.com/b-bhu/myboon/pull/490)): the Linker shortlists up to 5 entities in memory, with routing rules applied before that cap. Story shows up to 5 items per entity. A decision is saved in one go together with the signal's status; low-confidence or conflicting picks are parked with a reason.
+- **Probability from the single answer:** entity probability = sum over that entity's options, margin against the next entity ("adds nothing" counts as one entity). Item probability = the chosen option, margin against the runner-up in the same entity. Cutoffs as in D23.
+- **Routing rules** are runner config, not a table; they default to empty and are checked when loaded.
+- **Jev** is the default decider while credits last. **Clef** (Ollama Cloud) takes over on any Jev failure (including a 429 or 402, treated as out of credit, plus a hard deadline). Clef also runs side by side as a shadow; only Jev's pick counts. Jev gets dropped once its credits run out.
+- **Sprints:** Sprint 1 ends with the full V4 foundation ready and every process running properly; Sprint 2 rethinks the downstream stages (`editor-draft` and publisher). See [[Roadmap]].
 
 ## Goal
 - MyBoon V4 is **Atlas**, a headless store of news, context and events.
@@ -12,6 +34,8 @@
 - V4 is the **foundation** for everything that comes later, so it is built like a real team would build it: docs, alerts, cleanups, tests.
 
 ## Stages overview
+> **Superseded Oct 27 (D30):** the signals/decisions queues, review queue and dead-letter list below are replaced by status and claims on `atlas.signals` (dead after the attempts cap) and parked decisions. Kept for history.
+
 
 ```mermaid
 flowchart LR
@@ -64,6 +88,8 @@ The analyst **proposes, never writes**:
 **Deferred** to a later phase. Build Atlas first. Every item keeps its **source and time** so the reader side has what it needs later.
 
 ## Round 2: Data model
+> **Oct 27 (D30):** stored in four main tables: `signals`, `decisions`, `entities`, `entity_items`. Shelves/items below map to entities/entity_items.
+
 - **Shelves (entities)** keep the 9 types from the cleanup: organization, asset, protocol, person, topic, place, event, product, regulation. No new types without Bucket's approval.
 - **Shelf card:** what it is, why it moves markets, what belongs, what doesn't. The analyst reads it before filing.
 - **Item (book):** one write-up of one real-world thing that happened. Many signals can point to one item (ten posts about one oil spike = one item).
@@ -80,12 +106,16 @@ The analyst **proposes, never writes**:
 - A failed scout retries on its next run, alerts if down > 1 hour, never blocks other scouts.
 
 ### Queues
+> **Superseded Oct 27 (D30):** no queue tables. Signals are claimed on `atlas.signals` with SKIP LOCKED, a claim expiry and an attempts cap.
+
 - To-do-list tables in the Supabase Postgres database.
 - Claimed with leases (`FOR UPDATE SKIP LOCKED`), at most 3 tries, then a dead-letter list.
 - Expired leases are picked up by another worker.
 - A dedicated queue tool (Redis/broker) only if volume demands it; only the queue layer would change.
 
 ### Analyst
+> **Updated Oct 27 (D30–D32):** `signal_queue` below is dropped (signals are read from `atlas.signals`); Clef is the fallback and shadow for Jev; routing rules are runner config.
+
 > **Updated Oct 26, 2026 (locked by Bucket, [[Decision-Log]] D19–D24).** Replaces the earlier Hermes/tool-loop analyst described above.
 
 ```mermaid
@@ -123,6 +153,8 @@ flowchart LR
 - Reliability: saved per-signal states with time-limited claims and a sweeper; one item max per signal (unique key); one writer per entity, items ordered by signal time; every Jev call logged (input, answer, probability, model version); Postgres as the queue; stages are independent, so when Jev is down, signals wait; shadow mode for a few days before real writes.
 
 ### Entity manager
+> **Oct 27 (D30):** fully trusts the analyst's decision and just files it into `entities` / `entity_items`.
+
 - The only writer. Saves everything for a signal in **one transaction**, idempotent (does nothing if run twice).
 - Also merges duplicate items and keeps stories up to date.
 
@@ -150,10 +182,11 @@ flowchart LR
 Approved by Bucket. Details in [[Decision-Log]] D10–D18.
 - **Contracts:** `packages/contracts`, zod schemas only, versioned. Signal id is `hash(source + source_id)`; signals keep link, ~500-char excerpt and sha256 only. Decision form carries `analyst_version`, a role per shelf, and `target_item_id` picked by the analyst (with an `item_key` backstop).
 - **Tables:** SQL migrations are the source of truth, each with a rollback. Types from `supabase gen types`; CI fails on stale types, lints with squawk, and checks schema drift against prod.
+- _Oct 27 (D30): item_shelves, story_items, item_signals and separate queue tables are superseded by the four main tables._
 - **Keys:** signals `(source, source_id)`; decisions `(signal_id, analyst_version)`; item_signals `(item_id, signal_id)`; item_shelves `(item_id, shelf_id, role)`, one main shelf per item; story_items `(story_id, item_id)`.
 - **Writer:** single writer via advisory lock; lock order shelves → items (ascending id) → stories; `lock_timeout` 2s, `statement_timeout` 10s. Merges leave a tombstone with `merged_into_id`; public ids are stable.
 - **History:** one append-only `atlas.history`, same transaction, changed fields only.
-- **Queues:** small separate tables, partial index on ready rows, claim 10, 5 min lease + 60s heartbeat + lease token, error-aware retries, dead-letter list.
+- **Queues (superseded Oct 27, D30):** small separate tables, partial index on ready rows, claim 10, 5 min lease + 60s heartbeat + lease token, error-aware retries, dead-letter list.
 - **Tool log:** daily partitions, dropped to clean up.
 - **Search:** FTS + `pg_trgm` aliases, rank fusion; pgvector off until a test needs it.
 - **Analyst tools:** `packages/analyst-tools` over MCP, read-only DB role, typed errors with provenance.
