@@ -7,26 +7,51 @@
 **In one line:** V4 is Atlas, a headless store of news, context and events, built as four decoupled stages (scout → analyst → entity manager → Atlas) joined by Postgres queues. _(Oct 27: no queue tables; status and claims live on `atlas.signals`, see D30.)_ We build it completely and to production standard, then switch MyBoon over in one go.
 
 ## Current design (Oct 27, 2026)
-Approved by Bucket. Details in [[Decision-Log]] D30–D34. This section wins wherever older sections disagree.
+Approved by Bucket ([[Decision-Log]] D30–D34). This section wins wherever older sections disagree.
 
+### 1. Pipeline
 ```mermaid
 flowchart LR
-  SC[Scout] --> SIG[(signals<br/>status + claims)]
-  SIG --> AN[Analyst<br/>Linker + Story, Jev / Clef]
-  AN --> DEC[(decisions)]
-  DEC --> EM[Entity manager]
-  EM --> ENT[(entities)]
-  EM --> EI[(entity_items)]
+  SC["Scout"] -->|"insert"| SIG[("atlas.signals")]
+  SIG -->|"claim (SKIP LOCKED)"| LK
+  subgraph AN["Analyst (in memory)"]
+    LK["Linker<br/>shortlist up to 5 entities<br/>routing rules (config) first"] --> ST["Story<br/>up to 5 items per entity"]
+    ST --> JV{"Jev (default)"}
+    ST -.->|"shadow"| CL{"Clef (Ollama Cloud)"}
+    JV -.->|"any failure, 429/402, deadline"| CL
+  end
+  JV -->|"decision + signal status, one go"| DEC[("decisions")]
+  CL -->|"fallback only"| DEC
+  DEC --> EM["Entity manager<br/>trusts the decision, just files it"]
+  EM --> ENT[("entities")]
+  EM --> EI[("entity_items")]
 ```
+_Shortlist, items and Jev/Clef answers stay in memory; only the decision and signal status are saved. Only Jev's pick counts; Clef's shadow pick is logged. Each stage moves on only once the previous one has finished. Probability: entity = sum of its options, margin vs next entity; item = chosen option, margin vs runner-up. [#479](https://github.com/b-bhu/myboon/issues/479), [PR #490](https://github.com/b-bhu/myboon/pull/490)._
 
-- **Four main tables:** `signals`, `decisions`, `entities`, `entity_items`. In-flight state stays in memory. We're stopping the V1–V3 habit of adding a new table for each concern.
-- **Status and claims on `atlas.signals`:** claimed with SKIP LOCKED, a claim expiry, and an attempts cap after which the signal is marked dead. `signal_queue` and `enqueued_at` were dropped ([PR #488](https://github.com/b-bhu/myboon/pull/488), merged; migration applied to prod).
-- **Each stage moves on only once the previous one has finished.** The entity manager fully trusts the analyst's decision and just files it. Backfilled signals don't need fresh processing.
-- **Linker + Story** ([#479](https://github.com/b-bhu/myboon/issues/479), [PR #490](https://github.com/b-bhu/myboon/pull/490)): the Linker shortlists up to 5 entities in memory, with routing rules applied before that cap. Story shows up to 5 items per entity. A decision is saved in one go together with the signal's status; low-confidence or conflicting picks are parked with a reason.
-- **Probability from the single answer:** entity probability = sum over that entity's options, margin against the next entity ("adds nothing" counts as one entity). Item probability = the chosen option, margin against the runner-up in the same entity. Cutoffs as in D23.
-- **Routing rules** are runner config, not a table; they default to empty and are checked when loaded.
-- **Jev** is the default decider while credits last. **Clef** (Ollama Cloud) takes over on any Jev failure (including a 429 or 402, treated as out of credit, plus a hard deadline). Clef also runs side by side as a shadow; only Jev's pick counts. Jev gets dropped once its credits run out.
-- **Sprints:** Sprint 1 ends with the full V4 foundation ready and every process running properly; Sprint 2 rethinks the downstream stages (`editor-draft` and publisher). See [[Roadmap]].
+### 2. Signal status on `atlas.signals`
+```mermaid
+stateDiagram-v2
+  [*] --> received
+  received --> claimed: SKIP LOCKED + claim expiry
+  claimed --> finished: decision saved
+  claimed --> parked: low confidence or conflict (reason)
+  claimed --> received: claim expired / error, attempts < cap
+  claimed --> dead: attempts cap reached
+  finished --> [*]
+  parked --> [*]
+  dead --> [*]
+```
+_`signal_queue` and `enqueued_at` dropped ([PR #488](https://github.com/b-bhu/myboon/pull/488), applied to prod). Backfilled signals don't need fresh processing._
+
+### 3. Four key tables
+```mermaid
+erDiagram
+  signals ||--o{ decisions : "decided by"
+  decisions }o--|| entities : "files to"
+  decisions }o--o| entity_items : "target item"
+  entities ||--o{ entity_items : "has"
+```
+_Only four main tables: no new table per concern (the V1–V3 habit). Sprint 1 ends with this foundation running; Sprint 2 rethinks `editor-draft` and publisher ([[Roadmap]])._
 
 ## Goal
 - MyBoon V4 is **Atlas**, a headless store of news, context and events.
