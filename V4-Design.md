@@ -1,51 +1,54 @@
 # MyBoon V4 Design
 
-**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026). **Updated Oct 29, 2026** (D35): the analyst is now an LLM session, see [Analyst design (Oct 29)](#analyst-design-oct-29-2026); older sections are kept and marked where superseded.
+**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026). **Updated Oct 29, 2026** (D35, D36): the analyst is now an LLM session, see [Analyst design (Oct 29)](#analyst-design-oct-29-2026); older sections are kept and marked where superseded.
 
 > Naming (Oct 25): the component formerly called "library" is now **Atlas** (`atlas` schema).
 
 **In one line:** V4 is Atlas, a headless store of news, context and events, built as four decoupled stages (scout → analyst → entity manager → Atlas) joined by Postgres queues. _(Oct 27: no queue tables; status and claims live on `atlas.signals`, see D30.)_ We build it completely and to production standard, then switch MyBoon over in one go.
 
 ## Analyst design (Oct 29, 2026)
-Approved by Bucket ([[Decision-Log]] D35, supersedes D20). This section wins wherever older sections disagree, including the Linker + Story analyst in the Oct 27 section.
+Approved by Bucket ([[Decision-Log]] D35, refined by D36 after the v5 spike). This section wins wherever older sections disagree, including the Linker + Story analyst in the Oct 27 section.
 
 > **Scout gives us signal. Analyst figures out where the signal should live. Entity manager just puts it in the right place.**
 
 ### 1. Three stages
 ```mermaid
 flowchart LR
-  SC["Scout<br/>finds signal"] --> AN["Analyst<br/>LLM session + decision model"]
-  AN -->|"structured output"| AT[("analyst table")]
-  AT --> EM["Entity manager<br/>files it, creates new entities as proposed"]
-  EM --> ENT[("entities")]
+  SC["Scout<br/>finds signal"] --> AN["Analyst<br/>one LLM session + Jev"]
+  AN -->|"output contract"| AT[("analyst output")]
+  AT --> EM["Entity manager<br/>one item per target on that entity"]
+  EM --> ENT[("atlas.shelves / atlas.items")]
 ```
-_The analyst saves its output and does nothing else. The entity manager adds no thinking: it files each target and creates new entities as `proposed` for daily review._
+_The analyst saves its output and does nothing else. The entity manager adds no thinking: it files each target as an item on that entity and creates new entities as `proposed` for daily review._
 
-### 2. The analyst session
+### 2. The analyst session (proven in spike v5)
 ```mermaid
 flowchart TD
-  S[New signal from scout] --> H["1. Hear: read the post or news"]
-  H --> D["2. Dissect: who, what, why it matters"]
-  D --> F{"3. Jev: worth keeping?"}
-  F -->|no| IG["Ignore, saved with a reason"]
-  F -->|yes| W["4. Find candidate entities via entity tool (max 3)"]
-  W --> J{"5. Jev per candidate: existing / new / not related"}
-  J --> A["6. LLM sets angle per entity + note"]
-  A --> O["7. Structured output"]
+  S[Signal] --> D["1. LLM: dissect, write summary"]
+  D --> K{"2. Jev: keep?"}
+  K -->|no| IG["ignore + reason"]
+  K -->|yes| M["3. LLM: candidate entity mentions (max 3)"]
+  M --> R["4. Code: entity search, exact name/alias/slug match ranks first"]
+  R --> E{"5. Jev per mention: existing / new / not_related"}
+  E --> A{"6. Jev per kept entity: new_story / existing_story / plain_update"}
+  A --> N["7. LLM: type + note only"]
+  N --> O["Output"]
   IG --> O
-  O --> DB[(analyst table)]
 ```
-- The analyst is an **LLM session with a system prompt** ("you are the analyst"). It uses a **decision model** as a tool: Jev by default, Clef as fallback and shadow (D31). Wording is model-agnostic: the LLM can change.
-- The LLM does the thinking (1, 2, 4, 6) and builds small, clean questions. The decision model makes the decisions (3, 5).
-- The LLM **never overrules Jev**. If Jev's answer makes no sense, the signal is `unclear`.
-- **One signal can feed several entities** (max 3 to start).
-- Angle: `new_story`, `existing_story` or `plain_update`, plus a note on what is forming.
-- **Token and protocol are one entity.** HYPE is an alias of Hyperliquid (ticker in metadata). No link layer.
+- **One LLM session**, temperature 0. The LLM thinks and writes; **Jev decides** every decision. The LLM never overrules Jev; if Jev's answer makes no sense the signal is `unclear`.
+- **Keep question (fixed):** "Would a crypto trader or market watcher care about this, even if it is only talk for now?"
+- **Mentions:** the LLM picks at most 3 candidate entity mentions. Code searches entities; an exact name, alias or slug match ranks first.
+- **Existing / new / not_related:** Jev answers per mention. When the search returns no candidates, the choices are only `new` / `not_related`.
+- **Angle:** Jev picks it from fixed choices `new_story` / `existing_story` / `plain_update`. Context = summary + kind + the LLM's reasoning. Code ignores any angle the LLM writes.
+- **The LLM writes only `type` and `note`.**
+- **Source is only the messenger.** A news outlet or account is not an entity unless the news is about it. This is prompt wording, not an outlet list.
+- **Notes say who said it:** the entity's own announcement, someone's report, or talk. Prompt line: "Your note is what you'd want to read months later. Say who said it: if the entity itself says it, it's their announcement; if a news site or someone else says it, it's their report; if people are just talking, it's talk."
+- **No fact-checking.** The analyst records what was said and by whom.
+- **New entity slugs:** `canonicalSlug()`; a bracketed abbreviation wins (e.g. "Abu Dhabi Global Market (ADGM)" → `adgm`).
+- **Token and protocol are one entity.** HYPE is an alias of Hyperliquid.
+- **Clef:** tested as a shadow on every Jev question: 94% agreement (34/36), no errors. Not adopted as a second check; stays fallback only (D31).
 
-**System prompt (draft):**
-> You are the analyst. You receive one signal. Act like a human analyst. Read it, dissect it (who, what, why it matters), then decide where it should live. Build a clear, small question for the decision tool for each decision: first whether the signal is worth keeping, then for each entity it touches whether it belongs to an existing entity, needs a new one, or is not related. Use the entity tool to see what exists. After the decision tool answers, you decide the angle for each entity: what is forming there. Never overrule the decision tool. If its answer makes no sense, mark the signal unclear. Return only the structured output.
-
-### 3. Output shape (one per signal)
+### 3. Output contract (one per signal)
 ```json
 {
   "signal_id": "...",
@@ -57,36 +60,33 @@ flowchart TD
   ]
 }
 ```
+- **Each target becomes one item on that entity** (`atlas.shelves` / `atlas.items`). Over time an entity builds a timeline of notes; stories are written from them, and token pages show them.
+- **Storage gap:** `atlas.decisions` holds one target per signal today, so storing this needs a DB change (DB Guy, needs-bucket).
+- `type` must map onto the shelf types (`atlas.shelves.type`); the spike produced `jurisdiction` and `sector`, which are not shelf types yet.
 
-### 4. Worked example
+### 4. Worked example (spike v5 output)
 [@standuquesne (Druckenmiller)](https://x.com/standuquesne/status/2115777839622689036): invests in trade(xyz), which partners with ICE to bring 24/7 Hyperliquid perps to the US.
 ```json
 {
-  "signal_id": "...",
-  "summary": "Druckenmiller backs trade(xyz); ICE partnership brings 24/7 Hyperliquid perps to US",
+  "signal_id": "test-standuquesne-2115777839622689036",
   "decision": "keep",
-  "reason": "credible source, real deal, high reach",
   "targets": [
-    {"entity": "hyperliquid", "kind": "existing", "angle": "new_story", "note": "TradFi and US access arriving"},
-    {"entity": "trade-xyz", "kind": "new", "type": "organization", "angle": "new_story", "note": "..."},
-    {"entity": "ice", "kind": "new", "type": "organization", "angle": "plain_update", "note": "..."}
+    {"entity": "trade-xyz", "kind": "existing", "type": "protocol", "angle": "new_story", "note": "An investor posted his stake; relayed by an investor rather than announced by the company."},
+    {"entity": "intercontinental-exchange-ice", "kind": "existing", "type": "organization", "angle": "new_story", "note": "Per an investor's post, ICE is partnering with trade(xyz)."},
+    {"entity": "hyperliquid", "kind": "existing", "type": "protocol", "angle": "existing_story", "note": "Talk of a trade.xyz–ICE partnership bringing Hyperliquid perps to US users."}
   ]
 }
 ```
-_Why it matters later: anyone opening the HYPE chart, even months later, sees this story upfront on Hyperliquid._
 
-### 5. Built vs missing (Oct 29)
-```mermaid
-flowchart LR
-  S["Scout ✅<br/>packages/scout-news, PM2 myboon-scout<br/>tokens.xyz only, Polymarket on hold"] --> Q["atlas.signals / decisions / items / shelves ✅<br/>signal_finish ✅"]
-  Q --> L["LLM session ❌"]
-  L --> J["SystemOneDecider Jev/Clef ✅<br/>keep question ❌"]
-  J --> C["Entity search ⚠️ alias linkShortlist"]
-  C --> O["Multi-target output ❌<br/>decisions holds one target"]
-  O --> E["Entity manager ❌"]
-  W["Analyst worker ❌"]
-```
-- **Next:** a one-file prototype script by Backend Dev: one real scout signal in, JSON out, no DB, no tests. Bucket evaluates the output.
+### 5. Reference implementation
+- Branch `spike/analyst-one-file`, file `scripts/analyst-spike.ts`, commit [`7a261b4e`](https://github.com/b-bhu/myboon/commit/7a261b4ee800620be6c20375a4d00bf4aaeadf74). **Kept as reference, never merged.** No DB writes.
+- Spike history: v3 fixed source-as-entity and Coinbase→Base; v4 fixed note honesty; v5 moved the angle to Jev and stabilised slugs. 6/6 test signals kept.
+
+### 6. Known open points
+- **Entity-pick drift accepted:** reruns can list slightly different mentions (BVI vs Jersey), like a human analyst.
+- **Angle flips** happen only where Jev is unsure (e.g. ICE at 0.63). Honest borderline, not noise.
+- **Cost:** 4 LLM turns per signal plus one Jev call per kept entity (Clef shadow doubles Jev calls if left on).
+- **Note wording** occasionally over-adds (e.g. "pending official confirmation").
 
 ## Current design (Oct 27, 2026)
 Approved by Bucket ([[Decision-Log]] D30–D34); checked against main on Oct 27. This section wins wherever older sections disagree.

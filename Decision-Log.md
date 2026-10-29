@@ -4,6 +4,13 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 
 ## 2026-10-29 — Analyst as an LLM session (approved by Bucket)
 
+### D36. Analyst contract locked from spike v5
+- **Chosen:** one LLM session at temperature 0. LLM dissects and writes the summary; Jev decides keep ("Would a crypto trader or market watcher care about this, even if it is only talk for now?"); LLM picks up to 3 mentions; exact name/alias/slug match ranks first; Jev decides existing/new/not_related (only new/not_related when no candidates); Jev picks the angle (new_story/existing_story/plain_update, context summary + kind + LLM reasoning); LLM writes type + note only. Source is the messenger, not an entity. Notes say who said it. No fact-checking. `canonicalSlug()` (bracketed abbreviation wins). Output contract `{signal_id, summary, decision, reason, targets[{entity, kind, type, angle, note}]}`; each target becomes an item on that entity. See [[V4-Design]], Analyst design.
+- **Why:** spike v3–v5 on 6 real signals: 6/6 kept, honest notes, stable slugs, angle flips only when Jev is unsure.
+- **Rejected:** Clef as a second check (94% agreement, adds cost without changing results); LLM-picked angles (drifted between runs at temperature 0); pinning the mention list (drift accepted).
+- **Reference:** branch `spike/analyst-one-file`, `scripts/analyst-spike.ts`, commit `7a261b4e` (not merged).
+- **Next:** storage DB change for multi-target output, then the production analyst, story writer and token page.
+
 ### D35. Analyst is an LLM agent session with decision model as a tool
 - **Chosen:** the analyst is an LLM session with a system prompt ("you are the analyst"). It hears and dissects the signal, asks Jev (Clef fallback + shadow, D31) "worth keeping?" and then existing / new / not related for up to 3 candidate entities, sets an angle per entity, and saves one structured output (`decision`: keep / ignore / unclear, plus `targets`). The LLM never overrules Jev. One signal can feed several entities. Token and protocol are one entity (no link layer). New entities are created as proposed by the entity manager. See [[V4-Design]], Analyst design (Oct 29).
 - **Why:** decision layers on top of an LLM give good results; one signal touching several entities was impossible under D20's "main entity only".
