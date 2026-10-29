@@ -1,10 +1,92 @@
 # MyBoon V4 Design
 
-**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026); older sections are kept and marked where superseded.
+**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026). **Updated Oct 29, 2026** (D35): the analyst is now an LLM session, see [Analyst design (Oct 29)](#analyst-design-oct-29-2026); older sections are kept and marked where superseded.
 
 > Naming (Oct 25): the component formerly called "library" is now **Atlas** (`atlas` schema).
 
 **In one line:** V4 is Atlas, a headless store of news, context and events, built as four decoupled stages (scout → analyst → entity manager → Atlas) joined by Postgres queues. _(Oct 27: no queue tables; status and claims live on `atlas.signals`, see D30.)_ We build it completely and to production standard, then switch MyBoon over in one go.
+
+## Analyst design (Oct 29, 2026)
+Approved by Bucket ([[Decision-Log]] D35, supersedes D20). This section wins wherever older sections disagree, including the Linker + Story analyst in the Oct 27 section.
+
+> **Scout gives us signal. Analyst figures out where the signal should live. Entity manager just puts it in the right place.**
+
+### 1. Three stages
+```mermaid
+flowchart LR
+  SC["Scout<br/>finds signal"] --> AN["Analyst<br/>LLM session + decision model"]
+  AN -->|"structured output"| AT[("analyst table")]
+  AT --> EM["Entity manager<br/>files it, creates new entities as proposed"]
+  EM --> ENT[("entities")]
+```
+_The analyst saves its output and does nothing else. The entity manager adds no thinking: it files each target and creates new entities as `proposed` for daily review._
+
+### 2. The analyst session
+```mermaid
+flowchart TD
+  S[New signal from scout] --> H["1. Hear: read the post or news"]
+  H --> D["2. Dissect: who, what, why it matters"]
+  D --> F{"3. Jev: worth keeping?"}
+  F -->|no| IG["Ignore, saved with a reason"]
+  F -->|yes| W["4. Find candidate entities via entity tool (max 3)"]
+  W --> J{"5. Jev per candidate: existing / new / not related"}
+  J --> A["6. LLM sets angle per entity + note"]
+  A --> O["7. Structured output"]
+  IG --> O
+  O --> DB[(analyst table)]
+```
+- The analyst is an **LLM session with a system prompt** ("you are the analyst"). It uses a **decision model** as a tool: Jev by default, Clef as fallback and shadow (D31). Wording is model-agnostic: the LLM can change.
+- The LLM does the thinking (1, 2, 4, 6) and builds small, clean questions. The decision model makes the decisions (3, 5).
+- The LLM **never overrules Jev**. If Jev's answer makes no sense, the signal is `unclear`.
+- **One signal can feed several entities** (max 3 to start).
+- Angle: `new_story`, `existing_story` or `plain_update`, plus a note on what is forming.
+- **Token and protocol are one entity.** HYPE is an alias of Hyperliquid (ticker in metadata). No link layer.
+
+**System prompt (draft):**
+> You are the analyst. You receive one signal. Act like a human analyst. Read it, dissect it (who, what, why it matters), then decide where it should live. Build a clear, small question for the decision tool for each decision: first whether the signal is worth keeping, then for each entity it touches whether it belongs to an existing entity, needs a new one, or is not related. Use the entity tool to see what exists. After the decision tool answers, you decide the angle for each entity: what is forming there. Never overrule the decision tool. If its answer makes no sense, mark the signal unclear. Return only the structured output.
+
+### 3. Output shape (one per signal)
+```json
+{
+  "signal_id": "...",
+  "summary": "...",
+  "decision": "keep | ignore | unclear",
+  "reason": "...",
+  "targets": [
+    {"entity": "slug", "kind": "existing | new", "type": "...", "angle": "new_story | existing_story | plain_update", "note": "..."}
+  ]
+}
+```
+
+### 4. Worked example
+[@standuquesne (Druckenmiller)](https://x.com/standuquesne/status/2115777839622689036): invests in trade(xyz), which partners with ICE to bring 24/7 Hyperliquid perps to the US.
+```json
+{
+  "signal_id": "...",
+  "summary": "Druckenmiller backs trade(xyz); ICE partnership brings 24/7 Hyperliquid perps to US",
+  "decision": "keep",
+  "reason": "credible source, real deal, high reach",
+  "targets": [
+    {"entity": "hyperliquid", "kind": "existing", "angle": "new_story", "note": "TradFi and US access arriving"},
+    {"entity": "trade-xyz", "kind": "new", "type": "organization", "angle": "new_story", "note": "..."},
+    {"entity": "ice", "kind": "new", "type": "organization", "angle": "plain_update", "note": "..."}
+  ]
+}
+```
+_Why it matters later: anyone opening the HYPE chart, even months later, sees this story upfront on Hyperliquid._
+
+### 5. Built vs missing (Oct 29)
+```mermaid
+flowchart LR
+  S["Scout ✅<br/>packages/scout-news, PM2 myboon-scout<br/>tokens.xyz only, Polymarket on hold"] --> Q["atlas.signals / decisions / items / shelves ✅<br/>signal_finish ✅"]
+  Q --> L["LLM session ❌"]
+  L --> J["SystemOneDecider Jev/Clef ✅<br/>keep question ❌"]
+  J --> C["Entity search ⚠️ alias linkShortlist"]
+  C --> O["Multi-target output ❌<br/>decisions holds one target"]
+  O --> E["Entity manager ❌"]
+  W["Analyst worker ❌"]
+```
+- **Next:** a one-file prototype script by Backend Dev: one real scout signal in, JSON out, no DB, no tests. Bucket evaluates the output.
 
 ## Current design (Oct 27, 2026)
 Approved by Bucket ([[Decision-Log]] D30–D34); checked against main on Oct 27. This section wins wherever older sections disagree.

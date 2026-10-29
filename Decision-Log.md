@@ -2,6 +2,14 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-10-29 — Analyst as an LLM session (approved by Bucket)
+
+### D35. Analyst is an LLM agent session with decision model as a tool
+- **Chosen:** the analyst is an LLM session with a system prompt ("you are the analyst"). It hears and dissects the signal, asks Jev (Clef fallback + shadow, D31) "worth keeping?" and then existing / new / not related for up to 3 candidate entities, sets an angle per entity, and saves one structured output (`decision`: keep / ignore / unclear, plus `targets`). The LLM never overrules Jev. One signal can feed several entities. Token and protocol are one entity (no link layer). New entities are created as proposed by the entity manager. See [[V4-Design]], Analyst design (Oct 29).
+- **Why:** decision layers on top of an LLM give good results; one signal touching several entities was impossible under D20's "main entity only".
+- **Supersedes:** D20 ("code does all reads"). Also replaces the Linker + Story analyst of D32 as the target design.
+- **Next:** one-file prototype script (no DB, JSON out) by Backend Dev.
+
 ## 2026-10-27 — V4 foundation and sprint plan (approved by Bucket)
 
 ### D34. Sprint plan
@@ -57,7 +65,7 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 - **Why:** one source today; dedup returns with X sources.
 - **Rejected:** a Gate stage before the analyst.
 
-### D20. Code fetches, Jev decides, GLM writes
+### D20. Code fetches, Jev decides, GLM writes — **SUPERSEDED by D35 (Oct 29, 2026)**
 - **Chosen:** code does all reads; Jev (TypeSafe decision model) answers fixed questions with probabilities; GLM only writes text. Linker = code alias shortlist of ~5 entities; Story = one Jev call over 5 entities × latest 5 raw items, picking entity + item / "new story" / "adds nothing". One main entity only.
 - **Why:** Jev was 4/4 in ~2 s vs GLM 3/4 in 85 s; real probabilities make cutoffs possible.
 - **Rejected:** GLM tool loops for decisions; related entities; story-thread summaries; Story seeing only the Linker's pick.
