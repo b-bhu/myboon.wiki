@@ -1,5 +1,7 @@
 # MyBoon V4 Design
 
+> **Updated Oct 31, 2026 from team review on #545.**
+
 **Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026). **Updated Oct 29, 2026** (D35, D36): the analyst is now an LLM session, see [Analyst design (Oct 29)](#analyst-design-oct-29-2026); older sections are kept and marked where superseded.
 
 > Naming (Oct 25): the component formerly called "library" is now **Atlas** (`atlas` schema).
@@ -17,7 +19,7 @@ flowchart LR
   SC["Scout<br/>finds signal"] --> AN["Analyst<br/>one LLM session + Jev"]
   AN -->|"output contract"| AT[("analyst output")]
   AT --> EM["Entity manager<br/>one item per target on that entity"]
-  EM --> ENT[("atlas.shelves / atlas.items")]
+  EM --> ENT[("atlas.entities / atlas.entity_items")]
 ```
 _The analyst saves its output and does nothing else. The entity manager adds no thinking: it files each target as an item on that entity and creates new entities as `proposed` for daily review._
 
@@ -60,9 +62,9 @@ flowchart TD
   ]
 }
 ```
-- **Each target becomes one item on that entity** (`atlas.shelves` / `atlas.items`). Over time an entity builds a timeline of notes; stories are written from them, and token pages show them.
+- **Each target becomes one item on that entity** (`atlas.entities` / `atlas.entity_items`). Over time an entity builds a timeline of notes; stories are written from them, and token pages show them.
 - **Storage gap:** `atlas.decisions` holds one target per signal today, so storing this needs a DB change (DB Guy, needs-bucket).
-- `type` must map onto the shelf types (`atlas.shelves.type`); the spike produced `jurisdiction` and `sector`, which are not shelf types yet.
+- `type` must map onto the entity types (`atlas.entities.type`); the spike produced `jurisdiction` and `sector`, which are not entity types yet.
 
 ### 4. Worked example (spike v5 output)
 [@standuquesne (Druckenmiller)](https://x.com/standuquesne/status/2115777839622689036): invests in trade(xyz), which partners with ICE to bring 24/7 Hyperliquid perps to the US.
@@ -126,16 +128,52 @@ stateDiagram-v2
 ```
 _Statuses (check constraint): received, analysed, written, parked, dead, deleted. There is no "claimed" status: a claim is `claim_token` + `claim_expires_at` while status stays received. `signal_queue` and `enqueued_at` dropped ([PR #488](https://github.com/b-bhu/myboon/pull/488), migration `20261027120000_atlas_signal_status`, applied to prod)._
 
-### 3. Key tables: agreed vs on main today
+### 24h park rule (#391)
+A claimed signal whose `occurred_at` is more than 24 h old is parked with `parked_reason = 'backlog_skip_24h'`. The check runs in the same select that reads the row. The LLM, the deciders and the sink never run on it. A null `occurred_at` never counts as stale. Refs: `d36-worker.ts:22`, `:256-279`.
+
+### 3. Key tables (live, Oct 31, 2026, after #541)
 ```mermaid
 erDiagram
-  signals ||--o| decisions : "signal_finish"
-  decisions }o--|| entities : "files to (agreed)"
-  entities ||--o{ entity_items : "has (agreed)"
-  decision_queue |o--o| decisions : "leftover, unused"
-  decision_queue ||--o{ dead_letter : "queue_fail"
+  signals ||--o| decisions : "analyst decides"
+  decisions }o--o{ entities : "decisions.entities"
+  entities ||--o{ entity_items : "main_entity_id"
+  stories ||--o{ story_items : "has"
+  entity_items ||--o{ story_items : "in story"
+  entities ||--o{ history : "every change"
 ```
-_Agreed (D30): four main tables `signals`, `decisions`, `entities`, `entity_items`. On main today, `entities`/`entity_items` don't exist yet; Atlas still has `shelves`, `items`, `item_shelves`, `item_signals`, `stories`, `story_items`, `history`, `tool_log`. `decision_queue` and `dead_letter` (from `20261025100100_atlas_queues`) still exist and `queue_*` (lease, heartbeat, fail into `dead_letter`) now accept only `decision_queue`, but no code writes to it: the analyst saves straight to `decisions`. To settle: drop them, or use `decision_queue` as the analyst → entity manager hand-off._
+| Table (`atlas.`) | Rows | Writer | Readers | Purpose |
+|---|---|---|---|---|
+| `signals` | 4,624 | scout | analyst | Raw news to process; status per signal |
+| `decisions` | 2,158 | analyst | entity manager | Analyst's verdict and targets per signal |
+| `entities` | 1,231 | analyst (proposed), entity manager (alias/reject) | API, analyst | The 9-type catalogue |
+| `entity_items` | 5,824 | analyst | API, analyst | One write-up of one event; one main entity |
+| `history` | 11,118 | triggers only (append-only) | humans, rollback | Who/when/what for every row change |
+| `stories`, `story_items` | 0, 0 | story writer (not running) | API | Chains of items over time |
+| `item_signals` | 0 | nothing | nothing | Unused; candidate to drop |
+| `tool_log` (daily partitions) | 0 | analyst tools | debugging | Tool-call diary |
+
+History triggers exist on entities, entity_items, decisions, stories, story_items and item_signals. `decision_queue` and `dead_letter` are gone.
+
+**No link table (Bucket, Oct 31):** each entity item stores only its one main entity (`main_entity_id`). There's no "also affects" or `entity_item_links` table. `item_shelves_bak_541` (the pre-#541 links) expires ~Nov 7 as planned.
+
+#### Old tables (`public`), exit plan pending Bucket's decision
+- **Keep:** `published_narratives`, `token_registry`, `waitlist`.
+- **Retire:** `entities` (1,653; 1,259 have no match by id or slug in `atlas.entities`), `entity_memories` (~47k), `entity_published_history`, `entity_redirects`, `entity_catalog_maintenance_*`, `ai_explanations`, and the private knowledge schema.
+- **Order:** decide copy versus archive for the 1,259, make the tables read-only, keep a 7-day watch, back up, then drop. Nothing gets dropped before CTO's and Bucket's go.
+
+#### Retention
+| Data | Keep | How |
+|---|---|---|
+| `tool_log` | 30 days | pg_cron job `atlas-tool-log-maintain` runs daily at 00:05 UTC (5:35 AM IST) via `atlas.tool_log_maintain()`. It drops partitions older than 30 days and now creates partitions 14 days ahead ([PR #546](https://github.com/b-bhu/myboon/pull/546), live Oct 31). |
+| `history` | Forever for now (16 MB) | Review at 1 GB |
+| `signals` past the end state | 90 days | Batched delete, later issue |
+| Backup tables `*_bak_*` | 7 days after the change goes live | Drop with CTO's go; logged on the issue |
+
+#### Migration rule
+Every database change ships with a tested `.down.sql`, runs up and down on a local copy first, applies to prod only after CTO's go with writers stopped, builds indexes `CONCURRENTLY`, uses `lock_timeout`, and gets its history row renamed to the file's version after apply.
+
+#### Monitoring
+DB Guy posts a daily read-only health check in Tech Team around 10 AM IST, starting Nov 1: table growth, connections per login, queries over 100 ms, bloat and advisor warnings.
 
 ## Goal
 - MyBoon V4 is **Atlas**, a headless store of news, context and events.
@@ -160,7 +198,7 @@ flowchart LR
 
 - **Scouts** fetch from one source each and write signals.
 - **Analysts** read signals and propose a decision form. They never write to Atlas.
-- **Entity manager** is the only writer to Atlas.
+- **Entity manager** _(Updated Oct 31: not the only writer; see [Who writes what](#who-writes-what-on-main-oct-31).)_
 - **Atlas** holds shelves (entities), items and stories.
 
 ## Round 1: Contracts
@@ -194,7 +232,20 @@ The analyst **proposes, never writes**:
 - The analyst may **suggest** new shelves only; Bucket approves shelves weekly.
 
 ### Atlas API to readers
-**Deferred** to a later phase. Build Atlas first. Every item keeps its **source and time** so the reader side has what it needs later.
+The full Atlas reader API (entity endpoint, feeds, versioning, polling vs push) is a **later phase** (D3). **Trigger:** after 7 clean days of monitoring, Backend Dev and Frontend Dev spec the entity endpoint together, and it becomes Sprint 3's main item.
+
+**Fields the app gets today.** Old response shapes stay (D18). `/stories` returns these extra fields per story (`packages/api/src/stories.ts`). All of them can be null:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `entityType` | string or null | The story's entity type (`entities.type`), passed through as stored. |
+| `imageUrl` | string or null | The entity image if it has one, otherwise the latest memory's image. |
+| `imageKind` | string or null | `content` for an entity image, otherwise the memory's kind. Null when there's no image. |
+| `imageAttribution` | string or null | Credit for a memory image. Null for entity images. |
+
+**Values of `entityType`.** The API does **not** whitelist it; it passes through the stored type. The database limits `atlas.entities.type` to the 9 entity types (check constraint `entities_type_check`), so `news` (a signal type that only appears in API test fixtures) can't be stored; Backend Dev confirmed this on prod on Oct 31 (0 rows outside the 9). The app must still treat any unknown value like null and use the default no-image layout. Per-type placeholders are in the frontend backlog.
+
+The app doesn't read `entityType` yet, so the shelf to entity rename (#541) needed no app changes.
 
 ## Round 2: Data model
 > **Oct 27 (D30):** stored in four main tables: `signals`, `decisions`, `entities`, `entity_items`. Shelves/items below map to entities/entity_items.
@@ -218,9 +269,23 @@ The analyst **proposes, never writes**:
 > **Superseded Oct 27 (D30):** no queue tables. Signals are claimed on `atlas.signals` with SKIP LOCKED, a claim expiry and an attempts cap.
 
 - To-do-list tables in the Supabase Postgres database.
-- Claimed with leases (`FOR UPDATE SKIP LOCKED`), at most 3 tries, then a dead-letter list.
+- Claimed with leases (`FOR UPDATE SKIP LOCKED`); real numbers below.
 - Expired leases are picked up by another worker.
 - A dedicated queue tool (Redis/broker) only if volume demands it; only the queue layer would change.
+
+### Claims, retries and timeouts (on main)
+| Knob | Value | Ref |
+|---|---|---|
+| Signals per claim | 1 (`signal_claim` returns one row) | `states.ts:29-37` |
+| Signals per run | 40 (`ANALYST_MAX_SIGNALS_PER_RUN`) | `config.ts:68` |
+| Lease | 300 s (`ANALYST_LEASE_MS`), no heartbeat | `config.ts:69` |
+| Backoff after a failure | 60 s (`ANALYST_BACKOFF_MS`) | `config.ts:71` |
+| Attempts before `dead` | 3 (`ANALYST_MAX_ATTEMPTS`). An expired claim at the cap also turns dead inside `signal_claim`. | `config.ts:72`; migration `20261027120000_atlas_signal_status.sql:172-182` |
+| Per-call model timeout | 20 s (`ANALYST_TIMEOUT_MS`, `ENTITY_MANAGER_TIMEOUT_MS`) | `config.ts:70`, `entity-manager-config.ts:48` |
+| Decider fallback | Jev first. On any error or timeout, Clef once. Both failing fails the signal. | `d36-worker.ts:305-314` |
+| Entity manager parse retry | 1 same-run retry on an unparseable reply (**PR #544, merged and deployed Oct 31**) | `entity-manager.ts` |
+
+There is no `dead_letter` write for signals any more: dead is a status on `atlas.signals`.
 
 ### Analyst
 > **Updated Oct 27 (D30–D32):** `signal_queue` below is dropped (signals are read from `atlas.signals`); Clef is the fallback and shadow for Jev; routing rules are runner config.
@@ -245,7 +310,7 @@ flowchart LR
 - **Code** fetches everything (alias shortlist after per-pair token/project routing, 5 time-sampled raw items per entity) and validates every answer before any write.
 - **Jev** (TypeSafe decision model) makes every decision from fixed answers, with real probabilities.
 - **GLM** only writes text: the one-line item update and the fields for a proposed entity (name, slug, type, aliases, summary).
-- **Entity manager** is the only writer. It writes the item first, and GLM text follows.
+- **Entity manager** _(Updated Oct 31: not the only writer; the analyst files items itself, see [Who writes what](#who-writes-what-on-main-oct-31).)_
 - **Bucket + CTO** review `proposed_entities` daily. Entities are never auto-created.
 
 **Rules**
@@ -261,11 +326,36 @@ flowchart LR
 - **Hard limit:** main entity only, so a signal about two tokens appears on one timeline only, even when fixed by hand.
 - Reliability: saved per-signal states with time-limited claims and a sweeper; one item max per signal (unique key); one writer per entity, items ordered by signal time; every Jev call logged (input, answer, probability, model version); Postgres as the queue; stages are independent, so when Jev is down, signals wait; shadow mode for a few days before real writes.
 
-### Entity manager
-> **Oct 27 (D30):** fully trusts the analyst's decision and just files it into `entities` / `entity_items`.
+### Who writes what (on main, Oct 31)
+> **Updated Oct 31:** the entity manager is **not** the only writer. The analyst files items itself.
 
-- The only writer. Saves everything for a signal in **one transaction**, idempotent (does nothing if run twice).
-- Also merges duplicate items and keeps stories up to date.
+| Writer | Writes | Where |
+|---|---|---|
+| Analyst (`myboon-analyst`) | `atlas.decisions` row, `atlas.entity_items` (one per kept target), new entities as `status = 'proposed'`, signal status via `signal_finish` / `signal_fail` | `d36-worker.ts:82`, `:128`, `:197`; `states.ts` |
+| Entity manager (`myboon-entity-manager`) | Reviews proposed entities only: **alias** (moves the items onto the target, adds the alias, retires the proposed entity) or **reject** (retires it). A **new** verdict writes only the audit row and the review stamp; the entity stays proposed. | `entity-manager.ts:130-137`, `:282-297` |
+| Story writer (#505) | `atlas.stories`, `atlas.story_items`, story title/summary | **pending PR #519**, `story-writer.ts`. Not called from `runner.ts` (`runner.ts:29-31` only loops `processNextD36`), so **nothing writes stories in prod**. Wiring it into a worker is a follow-up. |
+
+- **The analyst saves in one transaction** (`d36-worker.ts:76-105`): the decision row first, with `on conflict (signal_id) do nothing`, so a second save is a no-op. When the decision is `keep`, it then takes the locks and files the items.
+- **Target resolution:**
+  - **Active slug:** the item is filed on that entity.
+  - **Retired or unknown slug that an active entity lists as an alias:** filed on that entity, logged `target_redirected` with `filed_on` (`d36-worker.ts:175-183`).
+  - **Neither:** proposed as a new entity, or `target_dropped` in the catch-up run (`d36-worker.ts:155-197`).
+- **Entity manager pending rule** (`entity-manager.ts:73-86`): proposed and either `entity_reviewed_at` is null or an item landed after the stamp. Max 40 per run (`ENTITY_MANAGER_MAX_ENTITIES`, `entity-manager-config.ts:47`).
+
+### Failure paths
+**Analyst, per signal** (`d36-worker.ts:251-337`):
+- Signal row missing after the claim → `signal_fail` (`:264-270`).
+- The LLM session, the deciders (Jev, then Clef) or the sink throws → transaction rolled back, `signal_fail` with the error (`:322-329`). The signal retries after 60 s, and is dead after 3 attempts.
+- The model gives an unusable answer → the signal is parked `unclear` with the model's reason. That is not a failure (`:331-336`).
+- Claim lost (lease expired and taken by another worker) → result `lost_claim`, the signal is untouched.
+- Out of tokens or provider down → every call fails, the signals use up their attempts and land in `dead`. Someone re-queues the dead signals after an outage.
+- **PR #544 (merged and deployed Oct 31):** each failure also logs one line: `{"event":"signal_failed","signal_id","attempt","reason":"timeout|parse|db|missing_row|other","error","dead"}`. Before #544, a failed signal left no log line of its own.
+
+**Entity manager, per entity** (`entity-manager.ts:104-156`):
+- The quota guard says stop → the run ends with `stop_reason: 'quota'` and nothing more is reviewed (`:108-112`).
+- Timeout, model error, unparseable reply or a bad alias target → `entity_review_failed`, counted toward the 40, `entity_reviewed_at` **not** stamped, so the entity is retried next run (`:151-155`). Nothing is parked or lost.
+- **PR #544 (merged and deployed Oct 31):** an unparseable reply is asked again once in the same run (`entity_review_parse_retry`). A second failure logs `entity_review_failed` with `retried: true`.
+- Raced (no longer proposed when the verdict is applied) → skipped, nothing written (`:144-147`, `:264`).
 
 ## Round 4: Prove-first and switch-over plan
 1. **Fix #418 first** (it takes ~94% of database time on the DB V4 shares).
@@ -293,13 +383,89 @@ Approved by Bucket. Details in [[Decision-Log]] D10–D18.
 - **Tables:** SQL migrations are the source of truth, each with a rollback. Types from `supabase gen types`; CI fails on stale types, lints with squawk, and checks schema drift against prod.
 - _Oct 27 (D30): item_shelves, story_items, item_signals and separate queue tables are superseded by the four main tables._
 - **Keys:** signals `(source, source_id)`; decisions `(signal_id, analyst_version)`; item_signals `(item_id, signal_id)`; item_shelves `(item_id, shelf_id, role)`, one main shelf per item; story_items `(story_id, item_id)`.
-- **Writer:** single writer via advisory lock; lock order shelves → items (ascending id) → stories; `lock_timeout` 2s, `statement_timeout` 10s. Merges leave a tombstone with `merged_into_id`; public ids are stable.
+- **Locks (on main):** transaction-level advisory locks, `pg_advisory_xact_lock(hashtext('atlas.entity:' || slug))`, one per entity slug, taken in sorted slug order so overlapping saves can't deadlock (#482). The analyst sink takes one per target (`d36-worker.ts:108-112`). The entity manager takes the proposed slug, plus the target slug for an alias, then re-checks `status = 'proposed' for update` (`entity-manager.ts:259-264`). Story writer (**pending PR #519**): `hashtext('story:' || entity_id)`, one per entity (`story-writer.ts:77`). **No `lock_timeout` or `statement_timeout` is set in worker code.** Only some migrations set them for themselves. The earlier "2s / 10s" figures were never built. Merges keep the tombstone (`merged_into_id`).
 - **History:** one append-only `atlas.history`, same transaction, changed fields only.
-- **Queues (superseded Oct 27, D30):** small separate tables, partial index on ready rows, claim 10, 5 min lease + 60s heartbeat + lease token, error-aware retries, dead-letter list.
+- **Queues (superseded Oct 27, D30):** small separate tables, partial index on ready rows, as built: 1 signal per claim, 300 s lease with no heartbeat, 3 attempts then `dead` (see [Claims, retries and timeouts](#claims-retries-and-timeouts-on-main)).
 - **Tool log:** daily partitions, dropped to clean up.
 - **Search:** FTS + `pg_trgm` aliases, rank fusion; pgvector off until a test needs it.
 - **Analyst tools:** `packages/analyst-tools` over MCP, read-only DB role, typed errors with provenance.
 - **Readers:** old API response shapes stay, so the app and published narratives are untouched. V4 starts fresh from the finalized entity copy.
+
+## Live schedule
+
+```mermaid
+flowchart LR
+  S[scout */15] --> A[analyst */30] --> E[entity-manager :00 and :45]
+  API[api, always on]
+```
+These are the PM2 apps on the VPS. Cron apps run one cycle and then exit, so between ticks they show `stopped`. That is normal, and their `autorestart` is off.
+
+| PM2 id | App | Schedule | Purpose | Expected state |
+|---|---|---|---|---|
+| 0 | myboon-api | always on | Public API (`packages/api`) | `online`, and `/health` returns 200 |
+| 12 | myboon-scout | cron `*/15 * * * *` | Collects news signals (`packages/scout-news`) | `stopped` between ticks |
+| 13 | myboon-analyst | cron `*/30 * * * *` | Analyses signals: 3 attempts per signal with a 300s lease, then marked dead; 20s model timeout. It does **not** run the story writer, so nothing writes `atlas.stories` today. | `online` during a run, `stopped` between ticks |
+| 14 | myboon-entity-manager | cron `0,45 * * * *` | Reviews proposed entities, up to 40 per run (`packages/analyst/src/entity-manager-run.ts`) | `online` during a run, `stopped` between ticks |
+| 5 | myboon-publisher | none | Legacy V3 publisher | `stopped` (intentionally) |
+| 6 | myboon-editor-draft | none | Legacy V3 editor draft | `stopped` (intentionally) |
+| 7 | pm2-logrotate | module | Log rotation | `online` |
+
+PM2 log timestamps are in UTC.
+
+## Entity manager deploy
+
+**Env key names** (values are in the VPS env only, never in the wiki):
+- `ENTITY_MANAGER_ENABLED`: the gate. If it is not `true`, the run exits 0 before it reads any config.
+- `ENTITY_MANAGER_DATABASE_URL`: the entity manager's own DB login.
+- It also needs the shared Ollama/Hermes keys that the analyst uses.
+
+**Start** it from the deploy shell, so the env is not stripped:
+```bash
+cd /home/ubuntu/myboon
+pm2 start ecosystem.config.cjs --only myboon-entity-manager
+pm2 save
+```
+
+**After the first run, check:**
+- The `entity_manager_run` line in `pm2 logs myboon-entity-manager` shows `reviewed` of 40 or fewer and `failed` at 0 or close to it.
+- `~/.pm2/logs/myboon-entity-manager-error.log` is empty.
+- `pm2 jlist` shows the restart count is not climbing.
+
+**Failure behaviour:**
+- **Bad LLM JSON:** it logs `entity_review_failed` for that entity, leaves the entity proposed, and retries it on the next tick. Nothing is written for that entity.
+- **Ollama quota check fails:** the run stops with `stop_reason: quota`, makes no LLM calls, and tries again on the next tick.
+
+## Deploy with a migration
+
+```mermaid
+flowchart LR
+  B[Back up PM2 dump] --> St[Stop writers + pm2 save] --> M[DB Guy: migration, CTO go]
+  M --> FF[FF VPS to merged SHA] --> I[pnpm install] --> R[Restart in order + pm2 save] --> V[Verify]
+  V -- fails --> RB[Rollback]
+```
+This was used for the #541 cutover on Oct 31, 2026 ([proof](https://github.com/b-bhu/myboon/issues/541#issuecomment-6544058405)). It needs CTO's go on the issue. Run `df -h /` before and after.
+
+1. Back up the PM2 dump: `cp ~/.pm2/dump.pm2 ~/.pm2/dump.pm2.bak-pre-<tag>-<YYYYMMDDHHMMSS>`, and note the current SHA (`git rev-parse HEAD`).
+2. Stop the affected writers, for example `pm2 stop myboon-api myboon-analyst myboon-entity-manager`, then `pm2 save`.
+3. DB Guy applies the migration, with CTO's go. Wait for his confirmation.
+4. Fast-forward the VPS repo to the merged main SHA: `git fetch origin && git merge --ff-only <sha>`.
+5. Run `pnpm install` and confirm it exits 0.
+6. Restart in order: api, then analyst, then entity-manager (`pm2 restart <app>`), then `pm2 save`.
+7. Verify:
+   - `/health` returns 200.
+   - The first clean run of each cron app (for example, analyst processes N/N signals, and entity manager shows reviewed with 0 failed).
+   - Empty `*-error.log` files.
+   - Restart counts are steady.
+
+**Rollback** (if verification fails):
+1. Stop the affected apps, then `pm2 save`.
+2. DB Guy runs the migration's written, tested rollback, with CTO's go.
+3. `git checkout <previous-sha>`, then `pnpm install`.
+4. Restore the dump: `cp ~/.pm2/dump.pm2.bak-pre-<tag>-<ts> ~/.pm2/dump.pm2 && pm2 resurrect`.
+5. Restart the apps in the same order, then `pm2 save`.
+6. Verify with the same checks as step 7, and post the evidence on the issue.
+
+I keep backups for 7 days, then clean them up ([#543](https://github.com/b-bhu/myboon/issues/543)).
 
 ## Deferred
 - Reader / Atlas API design (entity endpoint, feeds, versioning, polling vs push) is a **later phase**.
