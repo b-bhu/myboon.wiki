@@ -253,7 +253,7 @@ The app doesn't read `entityType` yet, so the shelf to entity rename (#541) need
 - **Shelves (entities)** keep the 9 types from the cleanup: organization, asset, protocol, person, topic, place, event, product, regulation. No new types without Bucket's approval.
 - **Shelf card:** what it is, why it moves markets, what belongs, what doesn't. The analyst reads it before filing.
 - **Item (book):** one write-up of one real-world thing that happened. Many signals can point to one item (ten posts about one oil spike = one item).
-- An item has **one main shelf** (the cause) plus **"also affects"** links.
+- ~~An item has **one main shelf** (the cause) plus **"also affects"** links.~~ **Superseded Oct 31 (Bucket):** an entity item has one main entity only; there are no "also affects" links.
 - **Story:** a chain of items over time (e.g. "Strait of Hormuz closure"), kept separate from shelves.
 - **Recurring events** (e.g. CPI): one shelf with dated release items (expected, actual, previous).
 - **Shelf-to-shelf links** are typed (e.g. Iran → oil → USD) and Bucket-approved.
