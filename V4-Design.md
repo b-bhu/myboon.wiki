@@ -216,7 +216,7 @@ Every scout sends the same shape:
 | text | Short text |
 | numbers | Structured numbers |
 | link | URL |
-| raw_ids | Raw ids mentioned (tickers, addresses, handles) |
+| raw_ids | Raw ids mentioned (tickers, addresses, handles). For Scout (`tokens_xyz`) news since #561 also `image`, `author` (only when non-empty) and `feed_source` (`coingecko` \| `x`, internal provenance only, never user-facing). No backfill. |
 | unusual_score | Unusual-vs-normal as a number (e.g. 3× usual move) |
 | excerpt + raw_hash | Short excerpt and hash of the raw item; **never full text** |
 
