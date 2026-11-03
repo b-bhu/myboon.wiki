@@ -54,6 +54,7 @@ flowchart TD
 ```json
 {
   "signal_id": "...",
+  "headline": "... (optional, #559)",
   "summary": "...",
   "decision": "keep | ignore | unclear",
   "reason": "...",
@@ -62,6 +63,8 @@ flowchart TD
   ]
 }
 ```
+- **Item wording (#559, Bucket Nov 2):** the item title is the LLM `headline` (asked for at most 90 chars, never truncated; falls back to the summary's first whole sentence). The item summary is the signal summary and never a copy of the note. Neither names the source, publisher, sharer or account, or its type, and neither starts with "According to", "per", "reports" or "shared by"; the prompt forbids it and `item-wording.ts` strips leftover lead-ins. The source link stays on `atlas.signals.link`. No backfill.
+- **Code layout (#559):** the worker file is `signal-worker.ts` (was `d36-worker.ts`; line refs on this page predate the rename). `packages/analyst` has no `index.ts` entry point; nothing imported `@myboon/analyst`.
 - **Each target becomes one item on that entity** (`atlas.entities` / `atlas.entity_items`). Over time an entity builds a timeline of notes; stories are written from them, and token pages show them.
 - **Storage gap:** `atlas.decisions` holds one target per signal today, so storing this needs a DB change (DB Guy, needs-bucket).
 - `type` must map onto the entity types (`atlas.entities.type`); the spike produced `jurisdiction` and `sector`, which are not entity types yet.
@@ -129,7 +132,7 @@ stateDiagram-v2
 _Statuses (check constraint): received, analysed, written, parked, dead, deleted. There is no "claimed" status: a claim is `claim_token` + `claim_expires_at` while status stays received. `signal_queue` and `enqueued_at` dropped ([PR #488](https://github.com/b-bhu/myboon/pull/488), migration `20261027120000_atlas_signal_status`, applied to prod)._
 
 ### 24h park rule (#391)
-A claimed signal whose `occurred_at` is more than 24 h old is parked with `parked_reason = 'backlog_skip_24h'`. The check runs in the same select that reads the row. The LLM, the deciders and the sink never run on it. A null `occurred_at` never counts as stale. Refs: `d36-worker.ts:22`, `:256-279`.
+A claimed signal whose `occurred_at` is more than 24 h old is parked with `parked_reason = 'backlog_skip_24h'`. The check runs in the same select that reads the row. The LLM, the deciders and the sink never run on it. A null `occurred_at` never counts as stale. Refs: `signal-worker.ts:22`, `:256-279`.
 
 ### 3. Key tables (live, Oct 31, 2026, after #541)
 ```mermaid
@@ -282,7 +285,7 @@ The app doesn't read `entityType` yet, so the shelf to entity rename (#541) need
 | Backoff after a failure | 60 s (`ANALYST_BACKOFF_MS`) | `config.ts:71` |
 | Attempts before `dead` | 3 (`ANALYST_MAX_ATTEMPTS`). An expired claim at the cap also turns dead inside `signal_claim`. | `config.ts:72`; migration `20261027120000_atlas_signal_status.sql:172-182` |
 | Per-call model timeout | 20 s (`ANALYST_TIMEOUT_MS`, `ENTITY_MANAGER_TIMEOUT_MS`) | `config.ts:70`, `entity-manager-config.ts:48` |
-| Decider fallback | Jev first. On any error or timeout, Clef once. Both failing fails the signal. | `d36-worker.ts:305-314` |
+| Decider fallback | Jev first. On any error or timeout, Clef once. Both failing fails the signal. | `signal-worker.ts:305-314` |
 | Entity manager parse retry | 1 same-run retry on an unparseable reply (**PR #544, merged and deployed Oct 31**) | `entity-manager.ts` |
 
 There is no `dead_letter` write for signals any more: dead is a status on `atlas.signals`.
@@ -331,19 +334,19 @@ flowchart LR
 
 | Writer | Writes | Where |
 |---|---|---|
-| Analyst (`myboon-analyst`) | `atlas.decisions` row, `atlas.entity_items` (one per kept target), new entities as `status = 'proposed'`, signal status via `signal_finish` / `signal_fail` | `d36-worker.ts:82`, `:128`, `:197`; `states.ts` |
+| Analyst (`myboon-analyst`) | `atlas.decisions` row, `atlas.entity_items` (one per kept target), new entities as `status = 'proposed'`, signal status via `signal_finish` / `signal_fail` | `signal-worker.ts:82`, `:128`, `:197`; `states.ts` |
 | Entity manager (`myboon-entity-manager`) | Reviews proposed entities only: **alias** (moves the items onto the target, adds the alias, retires the proposed entity) or **reject** (retires it). A **new** verdict writes only the audit row and the review stamp; the entity stays proposed. | `entity-manager.ts:130-137`, `:282-297` |
 | Story writer (#505) | `atlas.stories`, `atlas.story_items`, story title/summary | **pending PR #519**, `story-writer.ts`. Not called from `runner.ts` (`runner.ts:29-31` only loops `processNextD36`), so **nothing writes stories in prod**. Wiring it into a worker is a follow-up. |
 
-- **The analyst saves in one transaction** (`d36-worker.ts:76-105`): the decision row first, with `on conflict (signal_id) do nothing`, so a second save is a no-op. When the decision is `keep`, it then takes the locks and files the items.
+- **The analyst saves in one transaction** (`signal-worker.ts:76-105`): the decision row first, with `on conflict (signal_id) do nothing`, so a second save is a no-op. When the decision is `keep`, it then takes the locks and files the items.
 - **Target resolution:**
   - **Active slug:** the item is filed on that entity.
-  - **Retired or unknown slug that an active entity lists as an alias:** filed on that entity, logged `target_redirected` with `filed_on` (`d36-worker.ts:175-183`).
-  - **Neither:** proposed as a new entity, or `target_dropped` in the catch-up run (`d36-worker.ts:155-197`).
+  - **Retired or unknown slug that an active entity lists as an alias:** filed on that entity, logged `target_redirected` with `filed_on` (`signal-worker.ts:175-183`).
+  - **Neither:** proposed as a new entity, or `target_dropped` in the catch-up run (`signal-worker.ts:155-197`).
 - **Entity manager pending rule** (`entity-manager.ts:73-86`): proposed and either `entity_reviewed_at` is null or an item landed after the stamp. Max 40 per run (`ENTITY_MANAGER_MAX_ENTITIES`, `entity-manager-config.ts:47`).
 
 ### Failure paths
-**Analyst, per signal** (`d36-worker.ts:251-337`):
+**Analyst, per signal** (`signal-worker.ts:251-337`):
 - Signal row missing after the claim → `signal_fail` (`:264-270`).
 - The LLM session, the deciders (Jev, then Clef) or the sink throws → transaction rolled back, `signal_fail` with the error (`:322-329`). The signal retries after 60 s, and is dead after 3 attempts.
 - The model gives an unusable answer → the signal is parked `unclear` with the model's reason. That is not a failure (`:331-336`).
@@ -383,7 +386,7 @@ Approved by Bucket. Details in [[Decision-Log]] D10–D18.
 - **Tables:** SQL migrations are the source of truth, each with a rollback. Types from `supabase gen types`; CI fails on stale types, lints with squawk, and checks schema drift against prod.
 - _Oct 27 (D30): item_shelves, story_items, item_signals and separate queue tables are superseded by the four main tables._
 - **Keys:** signals `(source, source_id)`; decisions `(signal_id, analyst_version)`; item_signals `(item_id, signal_id)`; item_shelves `(item_id, shelf_id, role)`, one main shelf per item; story_items `(story_id, item_id)`.
-- **Locks (on main):** transaction-level advisory locks, `pg_advisory_xact_lock(hashtext('atlas.entity:' || slug))`, one per entity slug, taken in sorted slug order so overlapping saves can't deadlock (#482). The analyst sink takes one per target (`d36-worker.ts:108-112`). The entity manager takes the proposed slug, plus the target slug for an alias, then re-checks `status = 'proposed' for update` (`entity-manager.ts:259-264`). Story writer (**pending PR #519**): `hashtext('story:' || entity_id)`, one per entity (`story-writer.ts:77`). **No `lock_timeout` or `statement_timeout` is set in worker code.** Only some migrations set them for themselves. The earlier "2s / 10s" figures were never built. Merges keep the tombstone (`merged_into_id`).
+- **Locks (on main):** transaction-level advisory locks, `pg_advisory_xact_lock(hashtext('atlas.entity:' || slug))`, one per entity slug, taken in sorted slug order so overlapping saves can't deadlock (#482). The analyst sink takes one per target (`signal-worker.ts:108-112`). The entity manager takes the proposed slug, plus the target slug for an alias, then re-checks `status = 'proposed' for update` (`entity-manager.ts:259-264`). Story writer (**pending PR #519**): `hashtext('story:' || entity_id)`, one per entity (`story-writer.ts:77`). **No `lock_timeout` or `statement_timeout` is set in worker code.** Only some migrations set them for themselves. The earlier "2s / 10s" figures were never built. Merges keep the tombstone (`merged_into_id`).
 - **History:** one append-only `atlas.history`, same transaction, changed fields only.
 - **Queues (superseded Oct 27, D30):** small separate tables, partial index on ready rows, as built: 1 signal per claim, 300 s lease with no heartbeat, 3 attempts then `dead` (see [Claims, retries and timeouts](#claims-retries-and-timeouts-on-main)).
 - **Tool log:** daily partitions, dropped to clean up.
