@@ -32,7 +32,7 @@ flowchart TD
   D --> K{"2. Jev: keep?"}
   K -->|no| IG["ignore + reason"]
   K -->|yes| M["3. LLM: mentions, exactly 2 types each, one marked main subject"]
-  M --> R["4. Code: shortlist per type in parallel: alias hits always kept, then fill by item count, cap 40"]
+  M --> R["4. Code: one query per type in parallel, merged into one shortlist: alias hits first, then fill by item count, 40 total"]
   R --> E{"5. Jev, one call: one slug from the shortlist, or none"}
   E -->|none| MISS["entity_miss log line, nothing created"]
   E -->|slug| A{"6. Jev: new_story / existing_story / plain_update"}
@@ -41,7 +41,7 @@ flowchart TD
   MISS --> O
   IG --> O
 ```
-- **Entity matching (#567):** the LLM gives each mention exactly 2 types (zod-validated) and marks the article's main subject. Code builds one shortlist per type in parallel from `atlas.entity_aliases` (#566): alias hits are always kept, then the list is filled with the active entities that have the most items, up to 40. A single Jev call picks one slug or `none`. On `none` the analyst logs `entity_miss` and never creates an entity. The type-decision call, the second-type retry and the cross-type fallback are removed. One main entity per signal. Dry run (read-only): `pnpm --filter @myboon/analyst matching:dry-run --ids … | --recent N | --text "…"`.
+- **Entity matching (#567):** the LLM gives each mention exactly 2 types (zod-validated) and marks the article's main subject. Code runs one query per type in parallel against `atlas.entity_aliases` (#566) and merges the results into one shortlist: alias hits come first, then the list is filled with the active entities that have the most items. The whole list is capped at 40, alias hits included. A single Jev call picks one slug or `none`. On `none` the analyst logs `entity_miss` and never creates an entity. The type-decision call, the second-type retry and the cross-type fallback are removed. One main entity per signal. Dry run (read-only): `pnpm --filter @myboon/analyst matching:dry-run --ids … | --recent N | --text "…"`.
 - **One LLM session**, temperature 0. The LLM thinks and writes; **Jev decides** every decision. The LLM never overrules Jev; if Jev's answer makes no sense the signal is `unclear`.
 - **Keep question (fixed):** "Would a crypto trader or market watcher care about this, even if it is only talk for now?"
 - **Mentions:** the LLM picks at most 3 mentions, each with 2 types, one marked main. _(Updated Nov 4, #567: the per-mention existing / new / not_related question is replaced by the single shortlist pick above.)_
