@@ -2,10 +2,17 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-04 — Entity alias tables (approved by Bucket)
+
+### D38. Aliases live in `atlas.entity_aliases`, matched exactly after normalizing (#566)
+- **Chosen:** one row per alias, with type, and a generated `norm_alias` (`atlas.norm_alias()`). Lookups go through `atlas.entity_candidates(type, names[])` (exact match, active entities only). Public execute is revoked, and only `entity_worker` may add or remove aliases. A protocol's token is an alias of the protocol (HYPE → Hyperliquid). A chain keeps its coin (Solana / SOL). A company and its coin stay separate (Binance / BNB). Applied on prod with 1,737 aliases and 0 conflicts.
+- **Why:** the type-first shortlist (D37) needs fast exact alias hits per type, and merges need one place to move aliases.
+- **Rejected:** fuzzy matching. `atlas.entity_candidates_any` (all types) was added for a cross-type fallback but is unused since #570; asking for every mentioned type covers those names.
+
 ## 2026-11-04 — Type-first entity matching (approved by Bucket)
 
 ### D37. Shortlist by type, one Jev pick, misses are logged (#567)
-- **Chosen:** the LLM gives each mention exactly 2 types and marks the main subject. Code runs one query per type in parallel and merges them into one shortlist: alias hits (`atlas.entity_aliases`, #566) first, then filled with the entities with the most items; 40 total, alias hits included. One Jev call picks one slug or none. None logs `entity_miss`; the analyst never creates an entity.
+- **Chosen:** the LLM gives each mention exactly 2 types and marks the main subject. Code runs one query per type in parallel and merges them into one shortlist: alias hits (`atlas.entity_aliases`, #566) first, then filled with the entities with the most items. Alias hits are always kept; the cap of 40 limits only the fill (corrected Nov 4 against code). One Jev call picks one slug or none. None logs `entity_miss`; the analyst never creates an entity.
 - **Why:** matching is analytical (the LLM reads the article and Jev decides), with no word-guessing rules, and narrowing by type first means we never fetch thousands of entities. Read-only dry run on 100 recent prod signals: 72 matched, 21 entity_miss, 7 ignored, 0 failed, mean confidence 0.94. The misses show where Bucket can later decide to create entities or aliases.
 - **Rejected:** a cheap pre-pass before the LLM; a separate type-decision call, second-type retry and cross-type fallback; giving an entity two types (a relation between entities is preferred, not built); CoinGecko lookups; word-only matching for topics and events; a second LLM rerank after the shortlist.
 - **Follow-ups (not built):** missing entities/aliases, other mentions as fallbacks for Jev, short false alias hits, placeholder reasons, generic catch-all picks. See the #567 PR.

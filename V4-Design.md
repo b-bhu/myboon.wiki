@@ -2,13 +2,103 @@
 
 > **Updated Oct 31, 2026 from team review on #545.**
 
-**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026). **Updated Oct 29, 2026** (D35, D36): the analyst is now an LLM session, see [Analyst design (Oct 29)](#analyst-design-oct-29-2026); older sections are kept and marked where superseded.
+**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026). **Updated Nov 4, 2026** (D37, #567/#570): current scout + analyst flow in [Scout and analyst pipeline (Nov 4)](#scout-and-analyst-pipeline-nov-4-2026-on-main-after-570). **Updated Oct 29, 2026** (D35, D36): the analyst is now an LLM session, see [Analyst design (Oct 29)](#analyst-design-oct-29-2026); older sections are kept and marked where superseded.
 
 > Naming (Oct 25): the component formerly called "library" is now **Atlas** (`atlas` schema).
 
 **In one line:** V4 is Atlas, a headless store of news, context and events, built as four decoupled stages (scout → analyst → entity manager → Atlas) joined by Postgres queues. _(Oct 27: no queue tables; status and claims live on `atlas.signals`, see D30.)_ We build it completely and to production standard, then switch MyBoon over in one go.
 
+## Scout and analyst pipeline (Nov 4, 2026, on main after #570)
+Checked against `main` at `104fbc8d` (PR #570 merged, closes #567). **This section wins wherever older sections on this page disagree.** Older sections are kept for history and marked where stale.
+
+### 1. End to end
+```mermaid
+flowchart LR
+  F["tokens.xyz feed<br/>(CoinGecko news + X posts)"] --> SC["Scout<br/>every 15 min"]
+  SC -->|"upsert, dedupe on (source, source_id)"| SIG[("atlas.signals<br/>status = received")]
+  SIG -->|"signal_claim, every 30 min"| AN["Analyst<br/>LLM session + Jev"]
+  AN -->|"one transaction"| DEC[("atlas.decisions")]
+  AN -->|"keep + matched: one item"| EI[("atlas.entity_items")]
+  AN -->|"no match"| MISS["entity_miss log line<br/>nothing created"]
+```
+The pipeline is **off in prod** until Bucket says go.
+
+### 2. Scout (`packages/scout-news`)
+- **Source:** one call per run to the tokens.xyz blended feed (`fetchFeed({ limit: 50 })`), which mixes CoinGecko news articles and X posts.
+- **Mapping** (`map.ts`): `signal_id` = sha256 of `tokens_xyz` + URL; `source` = `tokens_xyz`; `source_id` and `link` = the item URL; `type` = `news` (article) or `post`; `text` = the title or post text; `excerpt` = the first 500 chars; `occurred_at` = the publish time (or null); `raw_hash` = sha256 of the normalized item.
+- **Raw fields (#561):** `raw_ids` keeps the related CoinGecko coin ids, outlet or handle, `image` (URL), `author` (byline, `tokens` for X posts) and `feed_source` (`coingecko` or `x`). `image` and `author` are left out when empty. `feed_source` is internal only and never appears in user-facing text. Rows written before #561 don't have these keys (no backfill).
+- **Dedupe:** in memory on `(source, source_id)` first, then `upsert ... on conflict (source, source_id) do nothing`. A URL seen before is skipped, so a finished signal is never handed off twice.
+- **Storage and handoff:** the insert itself is the handoff. A new row gets `status = received`, `attempts = 0`, `next_attempt_at = now()`, so the analyst can claim it right away. A failed insert writes nothing and the next run fills the gap.
+
+### 3. Analyst (`packages/analyst`)
+```mermaid
+flowchart TD
+  C["Claim one signal"] --> OLD{"Older than 24h?"}
+  OLD -->|yes| PK["parked: backlog_skip_24h"]
+  OLD -->|no| T1["LLM turn 1: headline, summary,<br/>up to 3 mentions, 2 types each, one main"]
+  T1 --> K{"Jev: keep or ignore?"}
+  K -->|ignore| IG["ignore + one-line reason"]
+  K -->|keep| SL["Code: one shortlist query per type, in parallel<br/>alias hits always kept, then fill by item count up to 40"]
+  SL --> P{"Jev, one call: one slug or none"}
+  P -->|none| MS["entity_miss logged, nothing created"]
+  P -->|slug| AG{"Jev: new_story / existing_story / plain_update"}
+  AG --> NT["LLM: note"]
+  NT --> W["Save: decision + one item on the main entity"]
+```
+1. **Claim.** `atlas.signal_claim` hands out one due signal with a lease. A signal more than 24h old (`occurred_at`) is parked with `backlog_skip_24h` and never analysed (#391).
+2. **LLM turn 1** (`glm-5.3-flash` on Ollama Cloud, temperature 0). It writes a headline (at most 90 chars), a 2-3 sentence summary, and up to 3 mentions. Each mention has a name, **exactly 2 entity types** (most likely first), search terms, and a `main` flag on exactly one mention, the article's main subject.
+3. **Keep gate.** Jev answers the fixed question "Would a crypto trader or market watcher care about this, even if it is only talk for now?" On `ignore`, the LLM gives a one-line reason and the signal ends as `ignore`. On `keep` with no mentions, it ends as `keep` with no targets.
+4. **Shortlist** (`pgCandidateLookup` in `signal-worker.ts`). The types are the union of all mentions' types, main mention first. The names are the mention names, their search terms, and every 1-3 word phrase of the headline and article text (up to 600). Code runs **one read-only query per type in parallel**. Each query returns:
+   - **Alias hits:** active entities of that type whose alias matches one of the names exactly after normalizing (`atlas.entity_candidates`, on `atlas.entity_aliases` from #566). **Alias hits are always kept, even past 40.**
+   - **Fill:** the type's active entities with the most items.
+   
+   The results are merged into one list: all alias hits first, then the fill sorted by item count, deduped by slug. **The cap of 40 limits only the fill:** fill entries are added until the list reaches 40.
+5. **One Jev pick.** Jev gets the article, the main subject, and the shortlist (slug, name, type, aliases, one-line summary), and picks **one slug or `none`**. The choice is closed: anything outside the list counts as none. If the shortlist is empty, there is no call and the result is none.
+6. **On none:** one `entity_miss` log line (main subject, types, shortlist size, alias hits). The decision is `keep` with no targets. **Nothing is created or proposed.**
+7. **On a slug:** the LLM reasons about what the signal means for that entity, Jev picks the angle (`new_story` / `existing_story` / `plain_update`), and the LLM writes the note. The output has **one target, the main entity**.
+8. **Save** (`PgDecisionSink`, one transaction). It inserts the `atlas.decisions` row (`on conflict (signal_id) do nothing`, so a rerun changes nothing). For `keep`, it takes an advisory lock on the slug, checks the entity is active, and inserts **one** `atlas.entity_items` row using the signal's `occurred_at`. Any extra or `new` target is dropped with a `target_dropped` log line.
+9. **Finish.** `analysed` normally, `parked` when the decision is `unclear` (for example Jev answered outside the choices). If anything throws, `signal_fail` retries the signal with backoff, and it is marked `dead` at the attempts cap. Each failure logs one `signal_failed` line.
+
+**Deciders:** Jev (`jev-1.13.0`, TypeSafe) is the main decider. If Jev errors or times out, Clef (Ollama Cloud) is asked once. If both fail, the signal fails. An optional Clef shadow is logged and never used.
+
+**Item wording (#559):** the title is the LLM headline (never cut; falls back to the summary's first sentence), and the summary is the signal summary (empty if it equals the note). **Neither names the source, publisher, sharer or account.** The prompt forbids it, and `item-wording.ts` strips leftover "According to…", "per…", "reported by…" and "via…". The source link stays on `atlas.signals.link`.
+
+**Dry run (read-only, writes nothing):** `pnpm --filter @myboon/analyst matching:dry-run --ids <a,b> | --recent N | --text "…"` (add `--force-keep` to skip the keep gate). Every connection is read-only. It prints one JSON line per signal. On 100 recent prod signals: 72 matched, 21 entity_miss, 7 ignored, 0 failed, mean confidence 0.94.
+
+### 4. A signal's life
+```mermaid
+stateDiagram-v2
+  [*] --> received: scout insert
+  received --> claimed: signal_claim
+  claimed --> parked: older than 24h, or unclear
+  claimed --> analysed: keep (item or entity_miss) / ignore
+  claimed --> received: signal_fail, attempts below cap (retry after backoff)
+  claimed --> dead: attempts at cap
+  claimed --> received: lease expired
+  analysed --> [*]
+  parked --> [*]
+  dead --> [*]
+```
+
+### 5. Alias tables (#566, live on prod)
+- `atlas.entity_aliases(entity_id, type, alias, norm_alias)`: `norm_alias` is generated by `atlas.norm_alias()`, so never write it. Indexed on `norm_alias`. About 1,737 rows at apply.
+- `atlas.entity_candidates(type, names[])`: an exact normalized match for one type, active entities only. **The analyst uses this.**
+- `atlas.entity_candidates_any(names[])`: the same match across all types. **It still exists in the DB, but since #570 no code calls it** (the cross-type fallback was removed). Asking for every mentioned type covers cross-type names such as He Yi → Binance.
+- Public execute is revoked. Read and execute are granted to the analyst and entity roles, and only `entity_worker` may insert or delete aliases.
+- Convention: a protocol's token is an alias of the protocol (HYPE → Hyperliquid, JUP → Jupiter). A chain and its coin stay one asset (Solana / SOL). A company and its coin stay separate (Binance / BNB).
+
+### 6. Gone since #567 (don't build on these)
+- Proposed entities from the analyst (`status = 'proposed'`): the analyst never creates or proposes an entity.
+- Up to 3 targets or items per signal: now one main entity, one item.
+- The separate type-decision call, the second-type retry, and the cross-type fallback (`entity_candidates_any`).
+- The per-mention existing / new / not_related question.
+
+### 7. Next: #571 (not built, not spec-approved)
+[#571](https://github.com/b-bhu/myboon/issues/571): the analyst will stop writing items and will hand its pick to the entity manager. The entity manager reads the entity's **last 7 items** and decides **new item**, **update the latest item** (same event, so the signal is attached as evidence), or **drop** (logged with a reason). Until it ships, the analyst writes the item as described above.
+
 ## Analyst design (Oct 29, 2026)
+> **Partly stale (Nov 4):** see [Scout and analyst pipeline (Nov 4)](#scout-and-analyst-pipeline-nov-4-2026-on-main-after-570). Targets, proposed entities and new slugs below no longer apply.
+
 Approved by Bucket ([[Decision-Log]] D35, refined by D36 after the v5 spike). This section wins wherever older sections disagree, including the Linker + Story analyst in the Oct 27 section.
 
 > **Scout gives us signal. Analyst figures out where the signal should live. Entity manager just puts it in the right place.**
@@ -21,7 +111,7 @@ flowchart LR
   AT --> EM["Entity manager<br/>one item per target on that entity"]
   EM --> ENT[("atlas.entities / atlas.entity_items")]
 ```
-_The analyst saves its output and does nothing else. The entity manager adds no thinking: it files each target as an item on that entity and creates new entities as `proposed` for daily review._
+_~~The entity manager files each target and creates new entities as `proposed`.~~ **Stale (Nov 4):** the analyst files one item on one main entity and never creates entities; #571 will move item writing to the entity manager._
 
 ### 2. The analyst session (proven in spike v5)
 > **Updated Nov 4, 2026 (#567, approved by Bucket, [[Decision-Log]] D37):** entity matching is type-first. Steps 3–5 below replace the old per-mention search and existing/new/not_related question. The analyst never creates or proposes an entity.
@@ -32,7 +122,7 @@ flowchart TD
   D --> K{"2. Jev: keep?"}
   K -->|no| IG["ignore + reason"]
   K -->|yes| M["3. LLM: mentions, exactly 2 types each, one marked main subject"]
-  M --> R["4. Code: one query per type in parallel, merged into one shortlist: alias hits first, then fill by item count, 40 total"]
+  M --> R["4. Code: one query per type in parallel, merged into one shortlist: alias hits always kept, then fill by item count up to 40"]
   R --> E{"5. Jev, one call: one slug from the shortlist, or none"}
   E -->|none| MISS["entity_miss log line, nothing created"]
   E -->|slug| A{"6. Jev: new_story / existing_story / plain_update"}
@@ -41,7 +131,7 @@ flowchart TD
   MISS --> O
   IG --> O
 ```
-- **Entity matching (#567):** the LLM gives each mention exactly 2 types (zod-validated) and marks the article's main subject. Code runs one query per type in parallel against `atlas.entity_aliases` (#566) and merges the results into one shortlist: alias hits come first, then the list is filled with the active entities that have the most items. The whole list is capped at 40, alias hits included. A single Jev call picks one slug or `none`. On `none` the analyst logs `entity_miss` and never creates an entity. The type-decision call, the second-type retry and the cross-type fallback are removed. One main entity per signal. Dry run (read-only): `pnpm --filter @myboon/analyst matching:dry-run --ids … | --recent N | --text "…"`.
+- **Entity matching (#567):** the LLM gives each mention exactly 2 types (zod-validated) and marks the article's main subject. Code runs one query per type in parallel against `atlas.entity_aliases` (#566) and merges the results into one shortlist: alias hits come first, then the list is filled with the active entities that have the most items. Alias hits are always kept; the cap of 40 limits only the fill. A single Jev call picks one slug or `none`. On `none` the analyst logs `entity_miss` and never creates an entity. The type-decision call, the second-type retry and the cross-type fallback are removed. One main entity per signal. Dry run (read-only): `pnpm --filter @myboon/analyst matching:dry-run --ids … | --recent N | --text "…"`.
 - **One LLM session**, temperature 0. The LLM thinks and writes; **Jev decides** every decision. The LLM never overrules Jev; if Jev's answer makes no sense the signal is `unclear`.
 - **Keep question (fixed):** "Would a crypto trader or market watcher care about this, even if it is only talk for now?"
 - **Mentions:** the LLM picks at most 3 mentions, each with 2 types, one marked main. _(Updated Nov 4, #567: the per-mention existing / new / not_related question is replaced by the single shortlist pick above.)_
@@ -50,7 +140,7 @@ flowchart TD
 - **Source is only the messenger.** A news outlet or account is not an entity unless the news is about it. This is prompt wording, not an outlet list.
 - **Notes say who said it:** the entity's own announcement, someone's report, or talk. Prompt line: "Your note is what you'd want to read months later. Say who said it: if the entity itself says it, it's their announcement; if a news site or someone else says it, it's their report; if people are just talking, it's talk."
 - **No fact-checking.** The analyst records what was said and by whom.
-- **New entity slugs:** `canonicalSlug()`; a bracketed abbreviation wins (e.g. "Abu Dhabi Global Market (ADGM)" → `adgm`).
+- ~~**New entity slugs:**~~ _(stale since #567: no new entities)_ `canonicalSlug()`; a bracketed abbreviation wins (e.g. "Abu Dhabi Global Market (ADGM)" → `adgm`).
 - **Token and protocol are one entity.** HYPE is an alias of Hyperliquid.
 - **Clef:** tested as a shadow on every Jev question: 94% agreement (34/36), no errors. Not adopted as a second check; stays fallback only (D31).
 
@@ -69,7 +159,7 @@ flowchart TD
 ```
 - **Item wording (#559, Bucket Nov 2):** the item title is the LLM `headline` (asked for at most 90 chars, never truncated; falls back to the summary's first whole sentence). The item summary is the signal summary and never a copy of the note. Neither names the source, publisher, sharer or account, or its type, and neither starts with "According to", "per", "reports" or "shared by"; the prompt forbids it and `item-wording.ts` strips leftover lead-ins. The source link stays on `atlas.signals.link`. No backfill.
 - **Code layout (#559):** the worker file is `signal-worker.ts` (was `d36-worker.ts`; line refs on this page predate the rename). `packages/analyst` has no `index.ts` entry point; nothing imported `@myboon/analyst`.
-- **Each target becomes one item on that entity** (`atlas.entities` / `atlas.entity_items`). Over time an entity builds a timeline of notes; stories are written from them, and token pages show them.
+- _(Stale since #567: one main target, one item.)_ **Each target becomes one item on that entity** (`atlas.entities` / `atlas.entity_items`). Over time an entity builds a timeline of notes; stories are written from them, and token pages show them.
 - **Storage gap:** `atlas.decisions` holds one target per signal today, so storing this needs a DB change (DB Guy, needs-bucket).
 - `type` must map onto the entity types (`atlas.entities.type`); the spike produced `jurisdiction` and `sector`, which are not entity types yet.
 
@@ -334,6 +424,7 @@ flowchart LR
 - Reliability: saved per-signal states with time-limited claims and a sweeper; one item max per signal (unique key); one writer per entity, items ordered by signal time; every Jev call logged (input, answer, probability, model version); Postgres as the queue; stages are independent, so when Jev is down, signals wait; shadow mode for a few days before real writes.
 
 ### Who writes what (on main, Oct 31)
+> **Stale (Nov 4, #570):** the analyst no longer proposes entities, writes at most one item per signal, and drops other targets (`target_dropped`). See [Scout and analyst pipeline (Nov 4)](#scout-and-analyst-pipeline-nov-4-2026-on-main-after-570).
 > **Updated Oct 31:** the entity manager is **not** the only writer. The analyst files items itself.
 
 | Writer | Writes | Where |
