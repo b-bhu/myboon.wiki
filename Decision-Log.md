@@ -2,6 +2,13 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-05 — Entity manager queue on decisions (#571)
+
+### D40. Analyst hands off to the entity manager through a queue on `atlas.decisions`
+- **Chosen:** [#571](https://github.com/b-bhu/myboon/issues/571) / [PR #581](https://github.com/b-bhu/myboon/pull/581), migration `20261105150000_atlas_em_handoff`, live on prod Nov 5. The analyst writes a `handoff` snapshot (`handoff_version`) on the decision and sets `em_status` to `pending` (keep) or `none`; legacy rows stay null. The entity manager claims with `atlas.em_claim` / `em_finish` / `em_fail`, mirroring the signal queue: 5 min lease, 3 attempts, then `failed`; outcomes `story`, `parked`, `duplicate`, `new_entity`. An insert guard allows only null, `pending` or `none` on insert. Parked context goes to `atlas.entity_context`, one row per entity + signal. The analyst connects as `analyst_worker`, not `service_role`. See [[V4-Design]], Handoff to the entity manager (Nov 5).
+- **Why:** the signal queue already works; reusing its shape keeps one claim pattern, and the guard stops a writer from skipping the queue.
+- **Apply result:** 6,853 items linked to their signal (`item_signals.role = origin`), 1,982 older items unlinked (no `signal_id`), 303 `image_url` copied; a rerun changed nothing. Pipeline still off.
+
 ## 2026-11-05 — CI runs only changed packages on PRs (#574)
 
 ### D39. PR CI: per-package jobs with path filters

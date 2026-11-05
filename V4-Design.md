@@ -2,7 +2,7 @@
 
 > **Updated Oct 31, 2026 from team review on #545.**
 
-**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026). **Updated Nov 4, 2026** (D37, #567/#570): current scout + analyst flow in [Scout and analyst pipeline (Nov 4)](#scout-and-analyst-pipeline-nov-4-2026-on-main-after-570). **Updated Oct 29, 2026** (D35, D36): the analyst is now an LLM session, see [Analyst design (Oct 29)](#analyst-design-oct-29-2026); older sections are kept and marked where superseded.
+**Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026). **Updated Nov 5, 2026** (D40, #571/PR #581): analyst → entity manager handoff schema live on prod, see [Handoff to the entity manager (Nov 5)](#8-handoff-to-the-entity-manager-nov-5-2026-schema-live-on-prod). **Updated Nov 4, 2026** (D37, #567/#570): current scout + analyst flow in [Scout and analyst pipeline (Nov 4)](#scout-and-analyst-pipeline-nov-4-2026-on-main-after-570). **Updated Oct 29, 2026** (D35, D36): the analyst is now an LLM session, see [Analyst design (Oct 29)](#analyst-design-oct-29-2026); older sections are kept and marked where superseded.
 
 > Naming (Oct 25): the component formerly called "library" is now **Atlas** (`atlas` schema).
 
@@ -94,7 +94,36 @@ stateDiagram-v2
 - The per-mention existing / new / not_related question.
 
 ### 7. Next: #571 (not built, not spec-approved)
-[#571](https://github.com/b-bhu/myboon/issues/571): the analyst will stop writing items and will hand its pick to the entity manager. The entity manager reads the entity's **last 7 items** and decides **new item**, **update the latest item** (same event, so the signal is attached as evidence), or **drop** (logged with a reason). Until it ships, the analyst writes the item as described above.
+[#571](https://github.com/b-bhu/myboon/issues/571): the analyst will stop writing items and will hand its pick to the entity manager. The entity manager reads the entity's **last 7 items** and decides **new item**, **update the latest item** (same event, so the signal is attached as evidence), or **drop** (logged with a reason). Until it ships, the analyst writes the item as described above. _(Nov 5: the schema for the handoff is live, see section 8.)_
+
+### 8. Handoff to the entity manager (Nov 5, 2026, schema live on prod)
+[PR #581](https://github.com/b-bhu/myboon/pull/581), migration `20261105150000_atlas_em_handoff`, applied on prod Nov 5 ~3:35 PM IST ([proof on #571](https://github.com/b-bhu/myboon/issues/571#issuecomment-6655196867)). **Schema only: the pipeline is still off**, and the analyst code above is what runs when it is turned on until the #571 workers ship.
+
+- **Handoff on `atlas.decisions`:** `handoff` (jsonb object, default `{}`) is the analyst's snapshot for the entity manager, versioned by `handoff_version` (smallint, default 1). Any row with `em_status` other than null or `none` must have a non-empty handoff.
+- **Queue on `atlas.decisions`:** `em_status`, `em_duplicate_of` (→ `entity_items.id`, set only when `duplicate`), `em_claim_token` / `em_claim_expires_at`, `em_attempts`, `em_last_error`, `em_next_attempt_at`, `em_done_at`. Same shape as the signal queue: 5 min lease, 3 attempts, exponential backoff from 1 min.
+- **Functions:** `atlas.em_claim` / `em_finish` / `em_fail` mirror `signal_claim` / `signal_finish` / `signal_fail`. Execute for `entity_worker` and `service_role`; public revoked.
+- **Insert guard:** a trigger lets a new decision start only with `em_status` null, `pending` or `none`. Every other state is reached by update through the functions.
+- **Analyst login:** the analyst connects as `analyst_worker` (LOGIN), not `service_role`. It can read 8 more `atlas.signals` columns and insert the handoff columns.
+
+```mermaid
+stateDiagram-v2
+  [*] --> legacy: em_status null (rows before #571)
+  [*] --> pending: analyst insert (keep)
+  [*] --> none: analyst insert (ignore / unclear)
+  pending --> claimed: em_claim
+  claimed --> story: em_finish
+  claimed --> parked: em_finish (context in entity_context)
+  claimed --> duplicate: em_finish (em_duplicate_of set)
+  claimed --> new_entity: em_finish
+  claimed --> pending: em_fail below cap (backoff), or lease expired
+  claimed --> failed: em_fail at cap, or expired lease at cap
+```
+
+**Other tables changed by #581:**
+- `atlas.entity_context`: parked context, **one row per (entity_id, signal_id)** (unique), with `decision_id`, `reason` and optional `sentiment`. RLS on, history trigger on.
+- `atlas.entity_items.image_url`: https only, at most 2,048 chars. 303 items got an image URL copied from newer signals.
+- `atlas.item_signals.role`: default and only value `origin`. 6,853 items were linked to their signal as `origin`; 1,982 older items have no `signal_id` and stay unlinked. A second run of the copy changed nothing.
+- Kept for now (not dropped): `decisions.entity_reviewed_at` / `entity_outcome`, `entity_items.angle`.
 
 ## Analyst design (Oct 29, 2026)
 > **Partly stale (Nov 4):** see [Scout and analyst pipeline (Nov 4)](#scout-and-analyst-pipeline-nov-4-2026-on-main-after-570). Targets, proposed entities and new slugs below no longer apply.
@@ -246,7 +275,7 @@ erDiagram
 | `entity_items` | 5,824 | analyst | API, analyst | One write-up of one event; one main entity |
 | `history` | 11,118 | triggers only (append-only) | humans, rollback | Who/when/what for every row change |
 | `stories`, `story_items` | 0, 0 | story writer (not running) | API | Chains of items over time |
-| `item_signals` | 0 | nothing | nothing | Unused; candidate to drop |
+| `item_signals` | 0 | nothing | nothing | Unused; candidate to drop. _(Nov 5, #581: now used, 6,853 `origin` links; see section 8 of the Nov 4 pipeline.)_ |
 | `tool_log` (daily partitions) | 0 | analyst tools | debugging | Tool-call diary |
 
 History triggers exist on entities, entity_items, decisions, stories, story_items and item_signals. `decision_queue` and `dead_letter` are gone.
