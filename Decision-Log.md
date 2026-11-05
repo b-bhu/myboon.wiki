@@ -2,6 +2,14 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-05 — CI runs only changed packages on PRs (#574)
+
+### D39. PR CI: per-package jobs with path filters
+- **Chosen:** [#574](https://github.com/b-bhu/myboon/issues/574) / [PR #578](https://github.com/b-bhu/myboon/pull/578). `dorny/paths-filter@v3` in a `detect` job maps changed paths to per-package filters; hybrid-expo, shared, tx-parser, contracts, analyst, scout-news and api become separate CI jobs that run only when the PR touches the package or its dependencies (shared turns on hybrid-expo, analyst and scout-news; contracts turns on analyst and scout-news; collectors turns on api). `ci-ok` aggregates all jobs with `if: always()` as the single stable PR check (skipped is fine, any failure is red). A PR touching `pnpm-lock.yaml`, root `package.json`, `tsconfig.base.json`, `.github/workflows/**`, `packages/atlas-schema/**` or `supabase/migrations/**` gets a full run; every push to `main` is a full run. `secrets` (gitleaks) and `migrations-lint` (squawk) stay on every event. Docs: `docs/CI.md`.
+- **Why:** one serial `checks` job hid later failures when hybrid-expo failed first, and every PR paid for a full-workspace run.
+- **Rejected:** keeping the single serial `checks` job (one failure hides the rest, and a full run always) and pnpm filter-based detection for the decision (needs a full install per commit; can't cleanly express dependents turning on other packages).
+- **Reference:** branch `feat/574-ci-changed-packages`, commit `df76c759` (via PR #578).
+
 ## 2026-11-04 — Entity alias tables (approved by Bucket)
 
 ### D38. Aliases live in `atlas.entity_aliases`, matched exactly after normalizing (#566)
