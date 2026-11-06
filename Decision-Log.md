@@ -2,10 +2,17 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-06 — Wiki matches live scout → analyst handoff
+
+### D41. Normative docs: handoff-only analyst; shortlist hard-cap 40 including aliases
+- **Chosen:** [[V4-Design]] scout → analyst section rewritten to match `main` @ `99431794`. Analyst saves via `PgHandoffSink` (`em_status` pending|none); **does not** write `entity_items`. Shortlist hard-caps **40 total including aliases** (#573) — supersedes the D37 “alias hits always kept past 40” wording. Handoff workers shipped (#571/#580/#585/#592); `@myboon/entity-manager` exists but not in `V4_APPS` / not go-live. `SCOUT_ENABLED` / `ANALYST_ENABLED` still default false.
+- **Why:** wiki still said analyst writes items and #571 was schema-only; code had already moved on. Bucket asked the wiki to match what we have now (pipeline stays off until go).
+- **Amends:** D37 (cap wording), D40 (workers shipped; flags still off).
+
 ## 2026-11-05 — Entity manager queue on decisions (#571)
 
 ### D40. Analyst hands off to the entity manager through a queue on `atlas.decisions`
-- **Chosen:** [#571](https://github.com/b-bhu/myboon/issues/571) / [PR #581](https://github.com/b-bhu/myboon/pull/581), migration `20261105150000_atlas_em_handoff`, live on prod Nov 5. The analyst writes a `handoff` snapshot (`handoff_version`) on the decision and sets `em_status` to `pending` (keep) or `none`; legacy rows stay null. The entity manager claims with `atlas.em_claim` / `em_finish` / `em_fail`, mirroring the signal queue: 5 min lease, 3 attempts, then `failed`; outcomes `story`, `parked`, `duplicate`, `new_entity`. An insert guard allows only null, `pending` or `none` on insert. Parked context goes to `atlas.entity_context`, one row per entity + signal. The analyst connects as `analyst_worker`, not `service_role`. See [[V4-Design]], Handoff to the entity manager (Nov 5).
+- **Chosen:** [#571](https://github.com/b-bhu/myboon/issues/571) / [PR #581](https://github.com/b-bhu/myboon/pull/581), migration `20261105150000_atlas_em_handoff`, live on prod Nov 5. The analyst writes a `handoff` snapshot (`handoff_version`) on the decision and sets `em_status` to `pending` (keep) or `none`; legacy rows stay null. The entity manager claims with `atlas.em_claim` / `em_finish` / `em_fail`, mirroring the signal queue: 5 min lease, 3 attempts, then `failed`; outcomes `story`, `parked`, `duplicate`, `new_entity`. An insert guard allows only null, `pending` or `none` on insert. Parked context goes to `atlas.entity_context`, one row per entity + signal. The analyst connects as `analyst_worker`, not `service_role`. See [[V4-Design]], Scout and analyst pipeline (Nov 6) §8. _(Nov 6: handoff workers shipped on main; flags still default false.)_
 - **Why:** the signal queue already works; reusing its shape keeps one claim pattern, and the guard stops a writer from skipping the queue.
 - **Apply result:** 6,853 items linked to their signal (`item_signals.role = origin`), 1,982 older items unlinked (no `signal_id`), 303 `image_url` copied; a rerun changed nothing. Pipeline still off.
 
@@ -27,7 +34,7 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 ## 2026-11-04 — Type-first entity matching (approved by Bucket)
 
 ### D37. Shortlist by type, one Jev pick, misses are logged (#567)
-- **Chosen:** the LLM gives each mention exactly 2 types and marks the main subject. Code runs one query per type in parallel and merges them into one shortlist: alias hits (`atlas.entity_aliases`, #566) first, then filled with the entities with the most items. Alias hits are always kept; the cap of 40 limits only the fill (corrected Nov 4 against code). One Jev call picks one slug or none. None logs `entity_miss`; the analyst never creates an entity.
+- **Chosen:** the LLM gives each mention exactly 2 types and marks the main subject. Code runs one query per type in parallel and merges them into one shortlist: alias hits (`atlas.entity_aliases`, #566) first, then filled with the entities with the most items. Alias hits first, then fill by item count; **hard-cap 40 for the whole list including aliases** (#573; wiki corrected Nov 6 — earlier “always kept past 40” wording was wrong). One Jev call picks one slug or none. None logs `entity_miss`; the analyst never creates an entity.
 - **Why:** matching is analytical (the LLM reads the article and Jev decides), with no word-guessing rules, and narrowing by type first means we never fetch thousands of entities. Read-only dry run on 100 recent prod signals: 72 matched, 21 entity_miss, 7 ignored, 0 failed, mean confidence 0.94. The misses show where Bucket can later decide to create entities or aliases.
 - **Rejected:** a cheap pre-pass before the LLM; a separate type-decision call, second-type retry and cross-type fallback; giving an entity two types (a relation between entities is preferred, not built); CoinGecko lookups; word-only matching for topics and events; a second LLM rerank after the shortlist.
 - **Follow-ups (not built):** missing entities/aliases, other mentions as fallbacks for Jev, short false alias hits, placeholder reasons, generic catch-all picks. See the #567 PR.
