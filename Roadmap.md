@@ -2,14 +2,28 @@
 
 Sprints and how they work: [[Sprint-Process]]. Decisions: [[Decision-Log]].
 
+When Bucket asks **"where are we at?"**, answer from this page first (Sprint 2 motto + current step), then open issues / VPS state as proof.
+
 ## Sprint 1 (Oct 15–28): V4 foundation
 Goal: the full V4 foundation ready and every process running properly.
 - Done: signal status and claims on `atlas.signals` — [PR #488](https://github.com/b-bhu/myboon/pull/488) (merged, migration applied to prod). See D30.
-- In review: Linker + Story — [#479](https://github.com/b-bhu/myboon/issues/479), [PR #490](https://github.com/b-bhu/myboon/pull/490). See D32.
-- In review: migration-history drift — [#491](https://github.com/b-bhu/myboon/issues/491), [PR #492](https://github.com/b-bhu/myboon/pull/492), then part 2 (rename 4 atlas history rows). See D33.
-- Scout go-live — [#471](https://github.com/b-bhu/myboon/issues/471), waits on [#476](https://github.com/b-bhu/myboon/issues/476).
-- `myboon-analyst` on PM2 after PR #490 merges and the scout is live.
+- In review (historical): Linker + Story — [#479](https://github.com/b-bhu/myboon/issues/479), [PR #490](https://github.com/b-bhu/myboon/pull/490). See D32.
+- In review (historical): migration-history drift — [#491](https://github.com/b-bhu/myboon/issues/491), [PR #492](https://github.com/b-bhu/myboon/pull/492). See D33.
+- Scout / analyst / entity-manager go-live moved into Sprint 2 (pipeline was held while entity matching was fixed).
 
-## Sprint 2: downstream rethink
-Goal: rethink the downstream stages (`editor-draft` and publisher), since both are old. See D34.
-- Scope set at the grooming call on Oct 28 at 8 PM IST.
+## Sprint 2 (through ~Nov 11): pipeline live → narrative → client stitch
+**Motto (Bucket, Nov 6 2026):** finish entity manager → restart scout + analyst + entity manager → editor-draft + publish narrative (wording will change; Bucket drives that talk) → client side stitches what we built. This whole arc completes in Sprint 2 — broad outcomes, not one issue per line.
+
+### Ordered outcomes
+1. **Entity manager done** — design/build/joint test with Backend Dev; in progress Nov 6, likely finish same day. ([#571](https://github.com/b-bhu/myboon/issues/571); grants already on prod via #585; VPS dry-run was held until Bucket says go.)
+2. **Restart pipeline** — scout, analyst, and entity manager back on PM2 once (1) is solid.
+3. **Editor-draft + publish narrative** — rethink downstream stages (old; see D34). Wording/product language for draft → publish will change; Bucket talks it through before build.
+4. **Client stitch** — put the built backend story into the app experience (feed / entity / act loop). Wallet & connection umbrella is [#590](https://github.com/b-bhu/myboon/issues/590) when that track starts; not a substitute for the stitch.
+
+### Current pointer (update when the step changes)
+- **Now:** entity manager in progress (Backend Dev + Bucket).
+- **Next:** restart scout / analyst / entity manager.
+- **Then:** editor-draft + publish narrative.
+- **Then:** client stitch; Sprint 2 closes when this arc is done.
+
+Milestone: [Sprint 2](https://github.com/b-bhu/myboon/milestone/4) (due 2026-11-11).
