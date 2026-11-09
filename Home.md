@@ -3,3 +3,5 @@
 - [[Decision-Log]]
 - [[Roadmap]]
 - [[Sprint-Process]]
+
+- [[Why MyBoon exists|Why-MyBoon-exists]] — the founder story behind MyBoon
