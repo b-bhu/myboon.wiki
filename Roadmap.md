@@ -15,15 +15,16 @@ Goal: the full V4 foundation ready and every process running properly.
 **Motto (Bucket, Nov 6 2026):** finish entity manager → restart scout + analyst + entity manager → editor-draft + publish narrative (wording will change; Bucket drives that talk) → client side stitches what we built. This whole arc completes in Sprint 2 — broad outcomes, not one issue per line.
 
 ### Ordered outcomes
-1. **Entity manager done** — design/build/joint test with Backend Dev; in progress Nov 6, likely finish same day. ([#571](https://github.com/b-bhu/myboon/issues/571); grants already on prod via #585; VPS dry-run was held until Bucket says go.)
-2. **Restart pipeline** — scout, analyst, and entity manager back on PM2 once (1) is solid.
+1. **Entity manager done** ✅ — shipped Nov 6. ([#571](https://github.com/b-bhu/myboon/issues/571); grants already on prod via #585; VPS dry-run was held until Bucket says go.)
+2. **Restart pipeline** ✅ — scout, analyst, and entity manager running on the VPS since Nov 6 (web reader stays off).
 3. **Editor-draft + publish narrative** — rethink downstream stages (old; see D34). Wording/product language for draft → publish will change; Bucket talks it through before build.
 4. **Client stitch** — put the built backend story into the app experience (feed / entity / act loop). Wallet & connection umbrella is [#590](https://github.com/b-bhu/myboon/issues/590) when that track starts; not a substitute for the stitch.
 
 ### Current pointer (update when the step changes)
-- **Now:** entity manager in progress (Backend Dev + Bucket).
-- **Next:** restart scout / analyst / entity manager.
-- **Then:** editor-draft + publish narrative.
+- **Done:** entity manager (Nov 6) and pipeline restart (Nov 6); developing stories no longer expire after 7 days (#610, Nov 9).
+- **Now:** editor-draft + publish narrative — waiting on Bibhu's wording talk (Feed editor / Publish naming) before build.
 - **Then:** client stitch; Sprint 2 closes when this arc is done.
+
+_Pointer updated Nov 10, 2026._
 
 Milestone: [Sprint 2](https://github.com/b-bhu/myboon/milestone/4) (due 2026-11-11).
