@@ -2,6 +2,13 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-13 — Feed home shows stories as a topic mosaic
+
+### D42. Feed home: Today band, swipeable topic grid, next calendar event
+- **Chosen:** [#615](https://github.com/b-bhu/myboon/issues/615) / [PR #616](https://github.com/b-bhu/myboon/pull/616). Feed home shows stories as a topic mosaic (Today band, swipeable topic grid, next calendar event). Each topic opens its own detail screen with one trade action. Decided by Bibhu, shipped in PR #616. See [[Feed]].
+- **Why:** the Feed is one of the main screens, and this is the direction we are slowly building toward. The pictures and layout come from the mock in [PR #614](https://github.com/b-bhu/myboon/pull/614).
+- **Rejected:** keeping Markets now as a carousel on home. It now lives one step further, off Calendar.
+
 ## 2026-11-06 — Wiki matches live scout → analyst handoff
 
 ### D41. Normative docs: handoff-only analyst; shortlist hard-cap 40 including aliases

@@ -8,6 +8,8 @@
 
 **In one line:** V4 is Atlas, a headless store of news, context and events, built as four decoupled stages (scout → analyst → entity manager → Atlas) joined by Postgres queues. _(Oct 27: no queue tables; status and claims live on `atlas.signals`, see D30.)_ We build it completely and to production standard, then switch MyBoon over in one go.
 
+**App side:** see [[Feed]] for the home screen that reads this pipeline (topic mosaic, topic detail, and the front end to back end table).
+
 ## Scout and analyst pipeline (Nov 6, 2026, matches main)
 Checked against `main` @ `99431794` (Backend Dev read-only). Workers shipped (#571/#580/#585/#592); shortlist hard-cap including aliases (#573). **This section wins wherever older sections disagree.** Pipeline stays **off** until Bucket says go (`SCOUT_ENABLED` / `ANALYST_ENABLED` default false).
 
