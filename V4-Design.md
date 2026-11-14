@@ -38,6 +38,16 @@ mindmap
         no entity_items write
     Entity manager next
       Worker not go-live yet
+    Latest updates (#623, planned, dark first)
+      Editor job every 30 min
+        Write, hold, skip or error
+        A decision is final per newest item
+      Three new atlas tables (#630, not applied yet)
+        latest_update_runs
+        latest_updates
+        latest_update_items
+      latest_update_worker
+        Insert and select only
     Flags
       SCOUT_ENABLED default false
       ANALYST_ENABLED default false
@@ -302,6 +312,10 @@ erDiagram
   stories ||--o{ story_items : "has"
   entity_items ||--o{ story_items : "in story"
   entities ||--o{ history : "every change"
+  entities ||--o{ latest_update_runs : "one decision per newest item"
+  latest_update_runs ||--o| latest_updates : "run_id"
+  latest_updates ||--o{ latest_update_items : "sources"
+  entity_items ||--o{ latest_update_items : "cited"
 ```
 | Table (`atlas.`) | Rows | Writer | Readers | Purpose |
 |---|---|---|---|---|
@@ -311,12 +325,17 @@ erDiagram
 | `entity_items` | 5,824 | analyst | API, analyst | One write-up of one event; one main entity |
 | `history` | 11,118 | triggers only (append-only) | humans, rollback | Who/when/what for every row change |
 | `stories`, `story_items` | 0, 0 | story writer (not running) | API | Chains of items over time |
+| `latest_update_runs` | not applied yet (#630) | latest update worker (insert only) | analyst, humans | Append-only log of every editor decision (`published`, `hold`, `skip`, `error`). A partial unique index on (`entity_id`, `newest_entity_item_id`) where `decision <> 'error'` makes a non-error decision final per newest item |
+| `latest_updates` | not applied yet (#630) | latest update worker (insert only) | API (`service_role`), analyst | The published latest update per entity: headline, what happened, how we got here, what to watch, claims. `visibility` is `dark` or `live`, set at insert (default `dark`); unique (`entity_id`, `newest_entity_item_id`) so a retry cannot publish twice |
+| `latest_update_items` | not applied yet (#630) | latest update worker (insert only) | API (`service_role`), analyst | Source `entity_items` behind each update; pk (`latest_update_id`, `entity_item_id`), deleted with the update, restricted on the item |
 | `item_signals` | 0 | nothing | nothing | Unused; candidate to drop. _(Nov 5, #581: now used, 6,853 `origin` links; see section 8 of the Nov 6 pipeline.)_ |
 | `tool_log` (daily partitions) | 0 | analyst tools | debugging | Tool-call diary |
 
 History triggers exist on entities, entity_items, decisions, stories, story_items and item_signals. `decision_queue` and `dead_letter` are gone.
 
 **No link table (Bucket, Oct 31):** each entity item stores only its one main entity (`main_entity_id`). There's no "also affects" or `entity_item_links` table. `item_shelves_bak_541` (the pre-#541 links) expires ~Nov 7 as planned.
+
+**Latest updates tables ([#630](https://github.com/b-bhu/myboon/issues/630), part of [#623](https://github.com/b-bhu/myboon/issues/623)).** The three `latest_update*` rows above come from a migration that is written and tested on a local Postgres but **not applied to prod**; merging the PR is not approval to apply. They are new and empty, and every foreign key to `entities` and `entity_items` is `ON DELETE RESTRICT`, so an entity or item that a latest update or run points at cannot be deleted. The login role `latest_update_worker` (created `NOLOGIN`; LOGIN and password are set on prod after approval, never in git) can `SELECT` the four tables the editor job reads (`entities`, `entity_items`, `item_signals`, `signals`) and `INSERT` + `SELECT` the three new ones. It has no `UPDATE` or `DELETE` anywhere, so `visibility` is decided at insert (from `LATEST_UPDATES_VISIBILITY`), never flipped. Policies are named `<role>_<cmd>`, plus `analyst_read` for `atlas_analyst`; `service_role` can `SELECT` `latest_updates` and `latest_update_items` for the API. There is still no `entity_item_links` table.
 
 #### Old tables (`public`), exit plan pending Bucket's decision
 - **Keep:** `published_narratives`, `token_registry`, `waitlist`.
