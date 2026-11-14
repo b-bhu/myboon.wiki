@@ -2,6 +2,24 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-13 — Latest updates: own tables, write bar, insert-only worker
+
+### D45. The latest-updates worker is insert-only; visibility is set from env at insert
+- **Chosen:** [#623](https://github.com/b-bhu/myboon/issues/623) decision 9, built in [#631](https://github.com/b-bhu/myboon/issues/631). `LATEST_UPDATES_VISIBILITY` (`dark` by default, or `live`) is written on every new `latest_updates` row. The `latest_update_worker` role has INSERT and SELECT only, no UPDATE and no DELETE. Going live means changing the setting, with Bibhu's go. Dark rows from the trial stay dark forever.
+- **Why:** a per-row dark to live flip needs an UPDATE grant and a history trigger, and a wrong flip would leak trial rows to readers. Insert-only removes both.
+- **Rejected:** flipping `visibility` per row after the dark run. Consequence: after go-live the live list fills as new items arrive, not from the dark rows.
+
+### D44. Write bar and eval gate for latest updates
+- **Chosen:** [#623](https://github.com/b-bhu/myboon/issues/623) decisions 5 and 7. All four bars must hold or the entity is held: (a) the new items add a fact absent from the last update, with a code backstop; (b) every claim and number traces to a supplied source; (c) `what_to_watch` names a date, price level or decision; (d) period tokens (month, quarter, half, FY) agree with the other sources, checked in code. A decision is final per (entity, newest item). The frozen eval set ([#629](https://github.com/b-bhu/myboon/issues/629), `packages/latest-updates/eval/`) is labelled once by Bibhu. Pass bar: 0 untraced claims, 0 period mismatches, at least 80% agreement, at least 80% hold-recall, timeouts under 5% after retry.
+- **Why:** the proof of concept ([PR #613](https://github.com/b-bhu/myboon/pull/613)) wrote 25 of 32, so agreement alone cannot catch an editor that never holds. Final decisions per newest item stop the every-30-minutes re-ask loop seen in [#621](https://github.com/b-bhu/myboon/issues/621).
+- **Rejected:** model-only judgement of the bars, and an agreement-only gate.
+
+### D43. Latest updates are separate from stories: own tables and job
+- **Chosen:** Bibhu, Nov 13, 2026 ([#623](https://github.com/b-bhu/myboon/issues/623)). New tables `atlas.latest_updates`, `atlas.latest_update_items` and `atlas.latest_update_runs`, written by a new `packages/latest-updates` job every 30 minutes. `atlas.stories` and `atlas.story_items` are untouched and keep serving `/stories`. The legacy publisher and editor are retired in the last step.
+- **Why:** stories are the topic mosaic; a latest update is a per-entity catch-up with its own lifecycle, run log and visibility. Mixing them would couple two features with different rules.
+- **Amends:** D34 (Sprint 2 rethinks editor-draft and publisher).
+- **Rejected:** reusing `atlas.stories` and `atlas.story_items` for latest updates.
+
 ## 2026-11-13 — Feed home shows stories as a topic mosaic
 
 ### D42. Feed home: Today band, swipeable topic grid, next calendar event
