@@ -2,7 +2,7 @@
 
 Sprints and how they work: [[Sprint-Process]]. Decisions: [[Decision-Log]].
 
-When Bucket asks **"where are we at?"**, answer from this page first (Sprint 2 motto + current step), then open issues / VPS state as proof.
+When Bucket asks **"where are we at?"**, answer from this page first (Sprint 3 current step), then open issues / VPS state as proof.
 
 ## Sprint 1 (Oct 15–28): V4 foundation
 Goal: the full V4 foundation ready and every process running properly.
@@ -17,14 +17,21 @@ Goal: the full V4 foundation ready and every process running properly.
 ### Ordered outcomes
 1. **Entity manager done** ✅ — shipped Nov 6. ([#571](https://github.com/b-bhu/myboon/issues/571); grants already on prod via #585; VPS dry-run was held until Bucket says go.)
 2. **Restart pipeline** ✅ — scout, analyst, and entity manager running on the VPS since Nov 6 (web reader stays off).
-3. **Latest updates** — an editor job writes a short update per entity, replacing the legacy editor-draft + publisher (see D34, D43). Build tracked in [#623](https://github.com/b-bhu/myboon/issues/623).
-4. **Client stitch** — put the built backend story into the app experience (feed / entity / act loop). Wallet & connection umbrella is [#590](https://github.com/b-bhu/myboon/issues/590) when that track starts; not a substitute for the stitch.
+3. **Editor-draft + publish narrative** — moved to Sprint 3 as **Latest updates** (see D34, D43; [#623](https://github.com/b-bhu/myboon/issues/623)).
+4. **Client stitch** — still ahead: put the built backend story into the app experience (feed / entity / act loop). Wallet & connection umbrella is [#590](https://github.com/b-bhu/myboon/issues/590) when that track starts; not a substitute for the stitch.
+
+Milestone was [Sprint 2](https://github.com/b-bhu/myboon/milestone/4) (due 2026-11-11).
+
+## Sprint 3 (Nov 13–27): latest updates
+Goal: ship latest updates, the per-entity catch-up that replaces the legacy editor-draft and publisher (see D34, D43–D45).
+
+- **Latest updates** — an editor job writes a short update per entity. Build tracked in [#623](https://github.com/b-bhu/myboon/issues/623) and sub-issues [#629](https://github.com/b-bhu/myboon/issues/629)–[#638](https://github.com/b-bhu/myboon/issues/638).
 
 ### Current pointer (update when the step changes)
-- **Done:** entity manager (Nov 6) and pipeline restart (Nov 6); developing stories no longer expire after 7 days (#610, Nov 9).
-- **Now:** latest updates ([#623](https://github.com/b-bhu/myboon/issues/623)) — eval set ([#629](https://github.com/b-bhu/myboon/issues/629)) waiting on Bibhu's labels; tables ([#630](https://github.com/b-bhu/myboon/issues/630)) in review.
-- **Then:** client stitch; Sprint 2 closes when this arc is done.
+- **Done:** entity manager (Nov 6) and pipeline restart (Nov 6); developing stories no longer expire after 7 days (#610, Nov 9); Feed home as a topic mosaic ([PR #616](https://github.com/b-bhu/myboon/pull/616), Nov 13).
+- **Now:** latest updates ([#623](https://github.com/b-bhu/myboon/issues/623)) — eval set ([#629](https://github.com/b-bhu/myboon/issues/629)) waiting on Bibhu's labels; tables ([#630](https://github.com/b-bhu/myboon/issues/630)) ready to merge, not on prod.
+- **Then:** dark run and go-live after the job is built; then client stitch.
 
 _Pointer updated Nov 14, 2026._
 
-Milestone: [Sprint 2](https://github.com/b-bhu/myboon/milestone/4) (due 2026-11-11).
+Milestone: [Sprint 3](https://github.com/b-bhu/myboon/milestone/6) (due 2026-11-27).

@@ -5,7 +5,7 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 ## 2026-11-13 — Latest updates: own tables, write bar, insert-only worker
 
 ### D45. The latest-updates worker is insert-only; visibility is set from env at insert
-- **Chosen:** [#623](https://github.com/b-bhu/myboon/issues/623) decision 9, built in [#631](https://github.com/b-bhu/myboon/issues/631). `LATEST_UPDATES_VISIBILITY` (`dark` by default, or `live`) is written on every new `latest_updates` row. The `latest_update_worker` role has INSERT and SELECT only, no UPDATE and no DELETE. Going live means changing the setting, with Bibhu's go. Dark rows from the trial stay dark forever.
+- **Chosen:** [#623](https://github.com/b-bhu/myboon/issues/623) decision 9, built in [#630](https://github.com/b-bhu/myboon/issues/630) (role and grants) and [#631](https://github.com/b-bhu/myboon/issues/631) (runner). `LATEST_UPDATES_VISIBILITY` (`dark` by default, or `live`) is written on every new `latest_updates` row. The `latest_update_worker` role has INSERT and SELECT only, no UPDATE and no DELETE. Going live means changing the setting, with Bibhu's go. Dark rows from the trial stay dark forever.
 - **Why:** a per-row dark to live flip needs an UPDATE grant and a history trigger, and a wrong flip would leak trial rows to readers. Insert-only removes both.
 - **Rejected:** flipping `visibility` per row after the dark run. Consequence: after go-live the live list fills as new items arrive, not from the dark rows.
 
