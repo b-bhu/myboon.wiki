@@ -2,6 +2,18 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-17 — Entity manager backlog cleared; latest updates tuned in the dark run
+
+### D47. Latest updates: 60-second model timeout, error reasons logged, stays dark
+- **Chosen:** Bibhu, Nov 17, 2026 ([#634](https://github.com/b-bhu/myboon/issues/634), [PR #669](https://github.com/b-bhu/myboon/pull/669)). The per-entity model timeout default moves from 30 s to 60 s. Each failed candidate logs its reason, and the run summary splits errors into timeout, bad reply and other. A bad reply is not repaired within the same call. The 3-try cap (then `hold`) handles it. The job keeps running dark while this is checked. Going live ([#637](https://github.com/b-bhu/myboon/issues/637)) waits for two clean dark days, meaning timeouts stay under about 5% of candidates.
+- **Why:** on the first dark morning, 19 of 24 errors were 30 s timeouts. An uncapped replay of the eval set gave p50 12.9 s, p95 39.7 s and max 82 s. Every bad reply was valid JSON with a field missing, so repairing one costs a full second call. The two bad replies that were retried both recovered on try 2.
+- **Rejected:** switching the job off until the cause was known, because dark rows are never shown to readers. An in-call repair for bad replies, unless bad replies stay above about 5%.
+
+### D46. Entity manager: entity-only main run, nightly retry for rows with no entity, word-boundary title trim
+- **Chosen:** Bibhu, Nov 14 to 17, 2026 ([#621](https://github.com/b-bhu/myboon/issues/621), [PR #627](https://github.com/b-bhu/myboon/pull/627), [PR #668](https://github.com/b-bhu/myboon/pull/668)). The main run claims only handoffs that name an entity, 60 per run (`atlas.em_claim_scoped`). A nightly retry at 1:45 AM IST rechecks handoffs with no entity and parks any older than 7 days. About 2,428 stale rows with no entity were parked once (the backup is at `/workspace/backups/621-park-20261116-183232/` on the shared computer). Three one-off catch-up copies then cleared about 3,475 rows on Nov 16, between 6:57 and 11:19 PM IST, with 0 failed or lost, using about 6% of the weekly Ollama allowance. A story title over 90 characters is now cut at the last whole word instead of being sent to retry.
+- **Why:** rows with no entity were blocking the queue, and the oldest ready row was about 8,200 minutes behind. Running the existing worker as extra copies was simpler than writing a new catch-up script, because row locks keep the copies from clashing. About 2% of rows were failing only because the title ran a few characters long.
+- **Rejected:** a separate catch-up script. Dropping the backlog rows that have an entity. Letting the backlog drain at the normal pace.
+
 ## 2026-11-13 — Latest updates: own tables, write bar, insert-only worker
 
 ### D45. The latest-updates worker is insert-only; visibility is set from env at insert
