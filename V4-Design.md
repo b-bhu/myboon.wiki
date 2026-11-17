@@ -338,7 +338,8 @@ History triggers exist on entities, entity_items, decisions, stories, story_item
 **Latest updates tables ([#630](https://github.com/b-bhu/myboon/issues/630), part of [#623](https://github.com/b-bhu/myboon/issues/623)).** The three `latest_update*` rows above come from a migration that was applied to prod on Nov 14, 2026 (recorded as version `20261114063000`, `atlas_latest_updates`), after Bibhu's approval on the issue; merging the PR was not the approval. They are new and empty, and every foreign key to `entities` and `entity_items` is `ON DELETE RESTRICT`, so an entity or item that a latest update or run points at cannot be deleted. The login role `latest_update_worker` (created `NOLOGIN` on prod; Bibhu turns on LOGIN and sets the password himself, never in git) can `SELECT` the four tables the editor job reads (`entities`, `entity_items`, `item_signals`, `signals`) and `INSERT` + `SELECT` the three new ones. It has no `UPDATE` or `DELETE` anywhere, so `visibility` is decided at insert (from `LATEST_UPDATES_VISIBILITY`), never flipped. Policies are named `<role>_<cmd>`, plus `analyst_read` for `atlas_analyst`; `service_role` can `SELECT` `latest_updates` and `latest_update_items` for the API. There is still no `entity_item_links` table.
 
 #### Old tables (`public`), exit plan pending Bucket's decision
-- **Keep:** `published_narratives`, `token_registry`, `waitlist`.
+- **Keep:** `token_registry`, `waitlist`.
+- **Retiring ([#638](https://github.com/b-bhu/myboon/issues/638)):** `published_narratives`. Its writer, the legacy publisher, is removed. It stays readable for `/narratives` until the app switches ([#674](https://github.com/b-bhu/myboon/issues/674)); then it goes read-only, and DB Guy backs it up and drops it about 2 weeks later with Bibhu's go (not yet approved).
 - **Retire:** `entities` (1,653; 1,259 have no match by id or slug in `atlas.entities`), `entity_memories` (~47k), `entity_published_history`, `entity_redirects`, `entity_catalog_maintenance_*`, `ai_explanations`, and the private knowledge schema.
 - **Order:** decide copy versus archive for the 1,259, make the tables read-only, keep a 7-day watch, back up, then drop. Nothing gets dropped before CTO's and Bucket's go.
 
@@ -587,8 +588,6 @@ These are the PM2 apps on the VPS. Cron apps run one cycle and then exit, so bet
 | 12 | myboon-scout | cron `*/15 * * * *` | Collects news signals (`packages/scout-news`) | `stopped` between ticks |
 | 13 | myboon-analyst | cron `*/30 * * * *` | Analyses signals: 3 attempts per signal with a 300s lease, then marked dead; 20s model timeout. It does **not** run the story writer, so nothing writes `atlas.stories` today. | `online` during a run, `stopped` between ticks |
 | 14 | myboon-entity-manager | cron `0,45 * * * *` | Reviews proposed entities, up to 40 per run (`packages/analyst/src/entity-manager-run.ts`) | `online` during a run, `stopped` between ticks |
-| 5 | myboon-publisher | none | Legacy V3 publisher | `stopped` (intentionally) |
-| 6 | myboon-editor-draft | none | Legacy V3 editor draft | `stopped` (intentionally) |
 | 7 | pm2-logrotate | module | Log rotation | `online` |
 
 PM2 log timestamps are in UTC.
