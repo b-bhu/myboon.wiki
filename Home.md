@@ -1,6 +1,6 @@
 # MyBoon Wiki
 - [[V4-Design]]
-- [[Feed]] — the Feed home screen (topic mosaic, topic detail)
+- [[Feed]] — Feed home: latest updates, developing stories, calendar
 - [[Decision-Log]]
 - [[Roadmap]]
 - [[Sprint-Process]]
