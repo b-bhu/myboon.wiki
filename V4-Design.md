@@ -54,6 +54,12 @@ mindmap
       entities.markets_checked_at
         null means never checked
       entity_worker writes, API reads
+    Event releases (#701, applied Nov 20, 2026)
+      atlas.event_releases
+        one row per dated macro release
+      calendar_worker
+        Select insert update, no delete
+        NOLOGIN until Bibhu sets it
     Flags
       SCOUT_ENABLED default false
       ANALYST_ENABLED default false
@@ -323,6 +329,7 @@ erDiagram
   latest_updates ||--o{ latest_update_items : "sources"
   entity_items ||--o{ latest_update_items : "cited"
   entities ||--o{ entity_markets : "0 to 3 markets"
+  entities ||--o{ event_releases : "past releases"
 ```
 | Table (`atlas.`) | Rows | Writer | Readers | Purpose |
 |---|---|---|---|---|
@@ -336,6 +343,7 @@ erDiagram
 | `latest_updates` | applied Nov 14, 2026 (#630), 0 rows | latest update worker (insert only) | API (`service_role`), analyst | The published latest update per entity: headline, what happened, how we got here, what to watch, claims. `visibility` is `dark` or `live`, set at insert (default `dark`); unique (`entity_id`, `newest_entity_item_id`) so a retry cannot publish twice |
 | `latest_update_items` | applied Nov 14, 2026 (#630), 0 rows | latest update worker (insert only) | API (`service_role`), analyst | Source `entity_items` behind each update; pk (`latest_update_id`, `entity_item_id`), deleted with the update, restricted on the item |
 | `entity_markets` | applied Nov 20, 2026 (#683), 0 rows | entity manager (`entity_worker`, #690) | API (`service_role`, #691), analyst | 0 to 3 Hyperliquid markets per entity (`symbol` as Hyperliquid names it, e.g. `BTC`, `kPEPE`, `xyz:CL`). `rank` 1..3 (1 = lead) with unique (`entity_id`, `rank`) and unique (`entity_id`, `symbol`); `set_by` `model` or `manual`; `pinned` rows are never overwritten by the model. Deleted with the entity |
+| `event_releases` | applied Nov 20, 2026 (#701), 0 rows | calendar ingest job (`calendar_worker`, #702) | API (`service_role`, #703), analyst | One row per dated release of a recurring macro event (US CPI, PPI, jobs, FOMC, GDP, retail sales) from Backpack, linked to its `event` entity: title, period, release date and time, unit, actual, estimate, previous. Upsert key unique (`entity_id`, `release_date`, `source_title`). Deleted with the entity |
 | `item_signals` | 0 | nothing | nothing | Unused; candidate to drop. _(Nov 5, #581: now used, 6,853 `origin` links; see section 8 of the Nov 6 pipeline.)_ |
 | `tool_log` (daily partitions) | 0 | analyst tools | debugging | Tool-call diary |
 
@@ -346,6 +354,8 @@ History triggers exist on entities, entity_items, decisions, stories, story_item
 **Latest updates tables ([#630](https://github.com/b-bhu/myboon/issues/630), part of [#623](https://github.com/b-bhu/myboon/issues/623)).** The three `latest_update*` rows above come from a migration that was applied to prod on Nov 14, 2026 (recorded as version `20261114063000`, `atlas_latest_updates`), after Bibhu's approval on the issue; merging the PR was not the approval. They are new and empty, and every foreign key to `entities` and `entity_items` is `ON DELETE RESTRICT`, so an entity or item that a latest update or run points at cannot be deleted. The login role `latest_update_worker` (created `NOLOGIN` on prod; Bibhu turns on LOGIN and sets the password himself, never in git) can `SELECT` the four tables the editor job reads (`entities`, `entity_items`, `item_signals`, `signals`) and `INSERT` + `SELECT` the three new ones. It has no `UPDATE` or `DELETE` anywhere, so `visibility` is decided at insert (from `LATEST_UPDATES_VISIBILITY`), never flipped. Policies are named `<role>_<cmd>`, plus `analyst_read` for `atlas_analyst`; `service_role` can `SELECT` `latest_updates` and `latest_update_items` for the API. There is still no `entity_item_links` table.
 
 **Entity markets ([#683](https://github.com/b-bhu/myboon/issues/683), [PR #692](https://github.com/b-bhu/myboon/pull/692)).** Applied to prod on Nov 20, 2026 (version `20261120150000`, `atlas_entity_markets`) after Bibhu's yes on the issue. `atlas.entity_markets` holds one row per entity → Hyperliquid market link: `rank` 1..3 caps it at 3 per entity in the database, the symbol format is checked in the database (`^(xyz:)?[A-Za-z0-9]{1,24}$`), and the live-market check is app-side (#690). `atlas.entities.markets_checked_at` (nullable, no default) says whether the model has looked: null = never checked; set with zero rows = checked, the entity moves no market. Every entity started at null; the backfill is a guided step in [#690](https://github.com/b-bhu/myboon/issues/690). `entity_worker` has select/insert/update/delete on the table and column `select`/`update` on `markets_checked_at`; `service_role` and `atlas_analyst` read only; nothing for `anon`/`authenticated`. RLS on, policies `entity_worker_<cmd>`, `service_role_select`, `analyst_read`. No history trigger on the table; updating `markets_checked_at` does write an `entities` history row and bumps `updated_at` (accepted). [#691](https://github.com/b-bhu/myboon/issues/691) reads it for prices on `/stories`. Rollback: `supabase/rollbacks/20261120150000_atlas_entity_markets.down.sql` (deletes all links).
+
+**Event releases ([#701](https://github.com/b-bhu/myboon/issues/701), [PR #705](https://github.com/b-bhu/myboon/pull/705)).** Applied to prod on Nov 20, 2026 (version `20261121100000`, `atlas_event_releases`) after Bibhu's yes on the issue. `atlas.event_releases` stores every past release of the six `event` entities (`us-cpi`, `us-ppi`, `us-jobs-report-nfp`, `fomc-rate-decision`, `us-gdp`, `us-retail-sales`; no seed, `atlas.entities` unchanged) for the Feed calendar's "Last 3 times" (D49, D50). The upsert key is unique (`entity_id`, `release_date`, `source_title`): per title, not per day, because Backpack can send two prints of one series on one day. The same index serves "this entity's last 3 releases before date D", so there is no other index. `source_event_id` (`backpack:economic:<24 hex>`) is kept but is not unique, because it hashes the time. `starts_at` must fall on `release_date` in UTC, or be null when Backpack gives no exact time. `actual` is null until the print and is filled on a later fetch; the writer sets `updated_at` (no trigger, no history trigger). The new role `calendar_worker` (NOINHERIT, 2 connections, 60s/5s timeouts) can `SELECT`, `INSERT` and `UPDATE` the table but never `DELETE`, and can read only `id`, `slug` and `status` on `atlas.entities` (policy `calendar_worker_select`). It was created `NOLOGIN` with no password; Bibhu turns on LOGIN and sets the password himself, never in git. `service_role` and `atlas_analyst` read only; nothing for `anon`/`authenticated`. Rollback: `supabase/rollbacks/20261121100000_atlas_event_releases.down.sql` (deletes all releases; the #702 backfill can fetch them again).
 
 #### Old tables (`public`), exit plan pending Bucket's decision
 - **Keep:** `token_registry`, `waitlist`.
