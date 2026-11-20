@@ -120,13 +120,14 @@ flowchart LR
 1. How are the tiles shown — their look, size and layout?
 2. What does a tile show (title, how fresh it is, a price, or something else)?
 3. What does the details screen contain, and in what order — summary, price action, and what the story is related to?
-4. How is price action shown, and which assets belong to a story?
+4. How is price action shown on the tiles and the details screen?
 
 ### Requirements
 
 Must:
 
 - Sit in the middle of Feed, between latest updates and the calendar.
+- Each story shows the up to three markets its entity moves; prices come from Hyperliquid, and a missing or stale price shows nothing.
 
 Everything else in this section is **to be decided**.
 
@@ -200,5 +201,7 @@ These are not part of Feed. People reach them from elsewhere, including from the
 | --- | --- |
 | [#681](https://github.com/b-bhu/myboon/issues/681) | Latest-updates carousel of up to five cards at the top of Feed |
 | [#682](https://github.com/b-bhu/myboon/issues/682) | Compact card for the next big event |
-| [#683](https://github.com/b-bhu/myboon/issues/683) | A lead asset and its 24-hour move for a developing story |
-| [#684](https://github.com/b-bhu/myboon/issues/684) | Show that 24-hour move on the story tiles |
+| [#683](https://github.com/b-bhu/myboon/issues/683) | Store the up to three markets each entity moves |
+| [#690](https://github.com/b-bhu/myboon/issues/690) | The entity manager picks each entity's markets once, with a reviewed first fill |
+| [#691](https://github.com/b-bhu/myboon/issues/691) | Prices and charts for those markets, served to the app |
+| [#684](https://github.com/b-bhu/myboon/issues/684) | Story tiles and the details chart show each story's markets |
