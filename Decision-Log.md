@@ -2,6 +2,13 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-20 — Entity-linked markets
+
+### D48. Each entity links to 0 to 3 Hyperliquid markets in its own table
+- **Chosen:** Bibhu, Nov 20, 2026 ([#683](https://github.com/b-bhu/myboon/issues/683), [PR #692](https://github.com/b-bhu/myboon/pull/692); applied to prod Nov 20). Links live per entity in `atlas.entity_markets`: Hyperliquid markets only, 0 to 3 per entity, `rank` 1 = lead, capped in the database by `rank` 1..3 plus unique (`entity_id`, `rank`). `atlas.entities.markets_checked_at` marks that the model checked an entity once (null = never checked; set with no rows = moves no market). The entity manager picks markets ([#690](https://github.com/b-bhu/myboon/issues/690)); `pinned` and `manual` rows are never overwritten by the model; the backfill is guided, with Bibhu approving a preview. The API reads the table for prices and candles ([#691](https://github.com/b-bhu/myboon/issues/691)).
+- **Why:** tiles, the price line and the details chart need one source for "which market does this story move". Before this, no table stored a market link and the app had a hand-written two-slug map (`MARKET_BY_SLUG`).
+- **Rejected:** a hand-set map in code (the earlier draft of #683); several price sources; storing a ticker inside `entities.card`.
+
 ## 2026-11-17 — Entity manager backlog cleared; latest updates tuned in the dark run
 
 ### D47. Latest updates: 60-second model timeout, error reasons logged, stays dark
