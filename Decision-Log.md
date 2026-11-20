@@ -2,6 +2,24 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-20 — Feed calendar "Last 3 times" on event entities
+
+### D50. Last 3 times table: real releases and 24h moves only, never sample data
+- **Chosen:** Bibhu, Nov 20, 2026, about 10:14 PM IST ([#703](https://github.com/b-bhu/myboon/issues/703), [#704](https://github.com/b-bhu/myboon/issues/704)). Only calendar events matched to one of the six event entities get the table in the event sheet; the calendar still lists every Backpack event. Each row shows the release date, the actual against the estimate, and, for each of the entity's up to 3 markets, the price move in the 24 hours after the release time (1h candles, the close just before the print against the close 24h later), in green or red. A release with no exact time gets no move, never a guess. The table shows however many past releases exist, up to 3. A single missing price is a dash, and the block is hidden when there are none. The mock sample table is deleted. Remind me stays out.
+- **Why:** the old mock showed fixed BTC, S&P and Gold columns with sample rows. Bibhu wants the markets that the event itself moves, from the same entity system as Developing stories, and no sample data in the real app.
+- **Rejected:** a fixed BTC, S&P 500 and Gold for every event (the CTO's first proposal); showing sample rows behind a flag.
+
+### D49. Recurring macro releases are event entities, and every release is saved on our side
+- **Chosen:** Bibhu, Nov 20, 2026, about 10:14 PM IST ([#701](https://github.com/b-bhu/myboon/issues/701), [#702](https://github.com/b-bhu/myboon/issues/702)).
+  - The first set is US CPI, US PPI, US non-farm payrolls, the FOMC rate decision, US GDP and US retail sales. They are the existing `atlas.entities` rows `us-cpi`, `us-ppi`, `us-jobs-report-nfp`, `fomc-rate-decision`, `us-gdp` and `us-retail-sales`, all already `type = 'event'`, so there's no seed and no new kind.
+  - Each dated release is saved in a new `atlas.event_releases` table, written only by a new `calendar_worker` role. The table is keyed on entity, date and Backpack title.
+  - A fixed list on the server links a release to its entity. It matches Backpack's title with the trailing `(Oct)` or `(Q3)` removed, plus the country. One headline title is used per entity: `Inflation Rate YoY`, `Producer Price Index MoM`, `Non Farm Payrolls`, `Fed Interest Rate Decision`, `GDP Growth Rate QoQ` and `Retail Sales MoM`. Core, MoM/YoY twins and sub-series aren't linked in v1.
+  - The last 6 months are backfilled once. After that, a daily job at 2:30 AM IST saves new releases and updates changed ones, because the actual arrives after the print.
+  - Each entity's markets come from the existing entity-manager picker, with the first picks made through the guided `markets:preview --slugs`, then Bibhu's approval, then `markets:apply`. The planned "entity manager learns event entities" issue was cut, because that path already covers them.
+- **Why:** linking "this month's CPI" to "last month's" is just the entity, so the repeat-event gap closes for free, and markets come from the same picker as Developing stories. A fixed list is exact and cheap for six series. Backpack has no series key and truncates long date ranges, so we fetch in 14-day windows.
+- **Deferred:** other countries, smaller releases, and earnings (which later attach to company entities).
+- **Rejected:** AI title matching; leaving Backpack as the only store; a separate "event series" table outside the entity system.
+
 ## 2026-11-20 — Entity-linked markets
 
 ### D48. Each entity links to 0 to 3 Hyperliquid markets in its own table

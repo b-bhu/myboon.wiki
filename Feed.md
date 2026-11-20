@@ -19,8 +19,8 @@ mindmap
       Next big event
       Full calendar
       Event sheet
-      Later
         Last 3 times
+      Later
         Remind me
 ```
 
@@ -151,6 +151,7 @@ flowchart LR
   Sheet --> T[Time]
   Sheet --> E[Estimate]
   Sheet --> P[Previous]
+  Sheet --> L[Last 3 times]
   Sheet --> S[Source]
 ```
 
@@ -158,11 +159,18 @@ flowchart LR
 
 Tapping an event opens the **event sheet**: the time, the estimate, the previous figure, and a source.
 
+**Last 3 times.** For a recurring release we follow (US CPI, PPI, jobs, the Fed rate decision, GDP and retail sales), the event sheet also shows how markets moved the last few times it printed, under **LAST 3 TIMES · 24H MOVE**. Each row is one past release, newest first:
+
+- The release date
+- The result: the actual against the estimate
+- For each market this event moves, up to three, the price change over the 24 hours after the release, in green when up and red when down
+
+The markets are the ones linked to that event, the same way Developing stories link theirs. Other events show no table.
+
 ### Later
 
-These are not part of Feed yet:
+This is not part of Feed yet:
 
-- **Last 3 times** — how markets reacted the last few times this event printed
 - **Remind me**
 
 ### If something is missing
@@ -170,6 +178,7 @@ These are not part of Feed yet:
 - If there is no upcoming event this week: "No upcoming events this week."
 - If the card fails to load, people can try again.
 - If a refresh fails after an event was already shown, the event stays, and people see that the refresh failed.
+- Last 3 times shows however many past releases there are, up to three. A missing price, or a release with no exact time, shows a dash, never a guess. With no past releases, or if they fail to load, the table is left out. It never shows sample figures.
 
 ### Requirements
 
@@ -178,6 +187,8 @@ Must:
 - Show the next big event on a compact card: title, date, time, countdown, and the estimate when there is one.
 - Open the full calendar from the card, and the event sheet from an event.
 - Show time, estimate, previous figure and source on the event sheet.
+- For a followed recurring release, show its last up to three releases with date, actual against estimate, and each linked market's 24-hour move.
+- Never show sample or made-up figures in Last 3 times.
 
 Should:
 
@@ -186,7 +197,7 @@ Should:
 
 ### Acceptance
 
-People see the next big event and its countdown at the bottom of Feed, open the calendar from the card, and open an event sheet that shows the time, estimate, previous figure and source. With no event this week, the card says so.
+People see the next big event and its countdown at the bottom of Feed, open the calendar from the card, and open an event sheet that shows the time, estimate, previous figure and source. For US CPI, the sheet also shows its last three releases with actual against estimate and how its markets moved in the next 24 hours. With no event this week, the card says so.
 
 ## Out of scope
 
@@ -205,3 +216,7 @@ These are not part of Feed. People reach them from elsewhere, including from the
 | [#690](https://github.com/b-bhu/myboon/issues/690) | The entity manager picks each entity's markets once, with a reviewed first fill |
 | [#691](https://github.com/b-bhu/myboon/issues/691) | Prices and charts for those markets, served to the app |
 | [#684](https://github.com/b-bhu/myboon/issues/684) | Story tiles and the details chart show each story's markets |
+| [#701](https://github.com/b-bhu/myboon/issues/701) | Store each dated release of a followed recurring event |
+| [#702](https://github.com/b-bhu/myboon/issues/702) | Save those releases from the calendar provider, past six months and then daily |
+| [#703](https://github.com/b-bhu/myboon/issues/703) | Serve the last three releases and their 24-hour market moves |
+| [#704](https://github.com/b-bhu/myboon/issues/704) | Last 3 times table in the event sheet |
