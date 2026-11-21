@@ -86,12 +86,15 @@ Swap and Move stay separate. A merged panel was drawn and dropped for now: an ap
 
 Relay moves funds to a chain. It does not do an app's own last step.
 
-- **Polymarket** has its own bridge today. Whether Relay can deliver to Polygon or Polymarket's proxy wallet is **not confirmed**; Relay's docs do not list Polygon.
+- **Polygon and Polymarket:** Relay supports Polygon, and a quote can pay any address there, including a Polymarket deposit wallet. Nobody has tested the credit on Polymarket's side end to end. Relay does not list pUSD, so a Move can start from USDC or USDC.e on Polygon but not from pUSD.
 - **Phoenix and Pacifica** deposits are program calls, not plain transfers. Relay delivers USDC to the Solana wallet; the app's own deposit step finishes it.
 - Relay's API key does not ship in the app. The MyBoon API proxies the quote.
 - Relay on Solana limits a standard transaction to 1232 bytes (`SOLANA_TX_TOO_LARGE`). Common routes need testing early.
 
-- Launch scope: Solana and Base. Polygon and Polymarket are to be confirmed.
+- Launch scope: Solana and Base. Eight routes between them quoted fine on Nov 21, 2026, about one second each.
+- Fees: execution costs about $0.02 from Solana to Base and about $0.15 the other way. There is also the origin gas (about 0.00005 SOL) and an optional app fee, set per quote in bps. `timeEstimate` is in seconds.
+- Status values: waiting, depositing, pending, submitted, success, failure, refund. Only success and refund are final; failure can still retry.
+- Not checked yet: how often the Solana size limit hits real routes, whether Privy can sign the v1 transaction format, and Relay's account tier and rate limits.
 
 ### Relay findings
 
@@ -214,7 +217,7 @@ Open:
 
 - Does a market screen show the "your position here" strip? The mock says yes.
 - Send beyond Solana USDC: token support and an address book.
-- Relay: Polygon support, app fees, free-tier limits, time-estimate unit, SOL needed for fees. A short spike answers these.
+- Relay: how often `SOLANA_TX_TOO_LARGE` hits, v1 signing on Privy, and the account's tier and limits. Needs a real key and a device.
 - Who owns the Relay account. Relay needs an API key for quotes from Oct 2, 2026.
 
 ## Out of scope
