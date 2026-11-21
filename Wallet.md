@@ -90,7 +90,24 @@ Relay moves funds to a chain. It does not do an app's own last step.
 - **Phoenix and Pacifica** deposits are program calls, not plain transfers. Relay delivers USDC to the Solana wallet; the app's own deposit step finishes it.
 - Relay's API key does not ship in the app. The MyBoon API proxies the quote.
 - Relay on Solana limits a standard transaction to 1232 bytes (`SOLANA_TX_TOO_LARGE`). Common routes need testing early.
+
 - Launch scope: Solana and Base. Polygon and Polymarket are to be confirmed.
+
+### Relay findings
+
+From spike #724 (Nov 21, 2026) — read-only API probes plus the docs; no code, no funds moved, no key used (none existed yet). Evidence and the full route matrix live in the [issue comment](https://github.com/b-bhu/myboon/issues/724#issuecomment-7063540733).
+
+- **Polygon is supported.** Live `GET /chains`: 58 mainnets including polygon (id 137, depositAddressEnabled), base (8453), solana (792703809). One `POST /quote/v2` call moves Solana USDC → Polygon USDC (and back) in one quote: $1 in → $0.976 out, ~1 s. The static docs page lists no chains — the API is the source of truth.
+- **Polymarket.** The deposit wallet is an address on Polygon; Relay pays any `recipient`, so a Move can deliver to it in one quote. PM-side credit was not tested (spike moves no funds). pUSD is not in Relay's Polygon currency list (USDC, USDC.e, USDT, DAI are) — quote from USDC/USDC.e instead.
+- **Launch routes (Solana ⇄ Base) all quote** — USDC, SOL, JUP/WETH both ways, HTTP 200, ~1 s. The EVM→Solana direction carries a ~$0.15 (on low-dollar moves) relayer fee vs ~$0.02 Solana→EVM: expect worse receives going home to Solana.
+- **Fees and time.** `details.timeEstimate` is **seconds** (1 on every Solana-origin quote). `fees` splits: `relayer` ($0.02 flat + fill gas) charged in the input token, `gas` paid by the wallet in the source chain token (0.000044–0.000066 SOL on Solana origin), `app`, `subsidized`.
+- **App fees work per quote**: `appFees: [{recipient, fee(bps)}]` — verified live (100 bps on $1 → `fees.app.amount = 10000`, `expandedPriceImpact.app.usd = -0.009998`). They accrue off-chain in USDC on a Dashboard claim address; check `paidAppFees` in `/requests/v2` — some transaction types silently collect nothing.
+- **Limits and tier.** Docs: `/quote` 50 rpm, `/requests` 100, others 200, per App; elevated limits on request. Self-serve keys are free; no pricing page exists in the docs. No rate-limit headers on responses.
+- **Key.** D55 holds: key to the MyBoon API server only, never the app. Docs say quote/v2 requires a key from Oct 2, 2026, yet every probe on Nov 21, 2026 succeeded without one — keep `x-api-key` support in the proxy and assume enforcement appears. The key still needs creating (`packages/api/.env` does not exist).
+- **Solana 1232 bytes.** Guarded at quote time (`SOLANA_TX_TOO_LARGE` 400 with measured size); `useV1Transaction: true` raises the cap to 4096 bytes on a best-effort basis (live: accepted, unchanged output on a small route). Hit frequency unmeasured. Privy's v1-envelope support is unverified — the app has no mobile-wallet-adapter package.
+- **SOL on a Solana source.** Observed need ≈ 0.00005 SOL gas per move; Relay fees ride in the input token; rent stays user-paid. Under 0.001 SOL covers the app's priority-fee cap (1,000,000 lamports configured); exact minimum unmeasured.
+- **Statuses** (`GET /intents/status/v3`): waiting, depositing, pending, submitted, failure, refund; plus `unknown` for unknown ids (HTTP 200). Final: `success` and `refund` only; keep polling through `failure` unless it carries `refundFailReason`. A quoted-but-unexecuted request polls as `waiting` (verified live).
+
 
 ### If something is missing
 
