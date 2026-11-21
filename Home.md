@@ -7,3 +7,4 @@
 - [[Sprint-Process]]
 
 - [[Why MyBoon exists|Why-MyBoon-exists]] — the founder story behind MyBoon
+- [[Product-Improvement-Plan]] — design reviews and proposed changes, one section per screen
