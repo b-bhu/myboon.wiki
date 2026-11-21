@@ -4,67 +4,63 @@ Design reviews and proposed changes, one section per screen. Proposed changes ar
 
 ## Feed
 
-### Design review
+### Design review: story tiles and the story details screen
 
-Source: the locked Feed mock, `docs/design/feed.html`, frame "Feed home". Labels below: **Drawn** is in the mock, **Inferred** is my reading, **Idea** is mine.
+Source: the locked Feed mock, `docs/design/feed.html`, frames "Feed home" and "Topic detail". The tile grid (shapes, sizes, arrows, sparklines, lead outline) is locked. This review is only about the words in it and the words on the details screen. Labels: **Drawn** is in the mock, **Inferred** is my reading, **Idea** is mine.
 
 #### 1. First impression
 
-In three seconds I get "a news feed with market numbers". The big headline card says news; the tiles with green and red numbers say markets. I tap the lead headline first. I ignore the tiny tickers. It feels calm and serious, a little dense in the middle. What would bring me back tomorrow is the headline and the countdown to the Fed. Nothing yet tells me the app knows me.
+On the tiles I read a topic name and a market number, and I can't tell how fresh the story is. On the details screen I read the same news over and over, and the bottom half is full of codes like "5Y5Y · INFLATION".
 
 #### 2. What's working
 
-- **Drawn:** the lead card is the clear first thing. Big headline, two lines of summary, and the next card peeking in says "swipe".
-- **Drawn:** the pager bars plus "All updates →" on one row. Quiet and clear.
-- **Drawn:** the lead tile is bigger than the rest. Size tells you rank.
-- **Drawn:** the "Next big event" countdown. One number, one event. Easy to feel.
-- **Drawn:** green and red come with arrows and signs, so colour is not the only signal.
-- **Drawn:** three tabs only. Easy to reach with a thumb.
+- **Drawn:** up and down are spelled out with arrows and words, not colour alone.
+- **Drawn:** the "not a forecast" caution and a confidence line on every chain card.
+- **Drawn:** the details order: title, Latest, Market impact, timeline, what could be affected.
+- **Drawn:** the trade button is optional and sits last.
 
 #### 3. Friction
 
-1. **Markets is hidden.** Smart wallets, the heatmap and trending tokens are only reachable by going Calendar, then "Markets →". Nothing on the home hints they exist. A user who would love them never finds them.
-2. **The stories grid is too much.** About 25 tiles over three sideways pages, with the next column cut off. It feels like a pile, not a pick. It also sits just under the lead carousel, so two sideways swipes are stacked on top of each other.
-3. **The first story tile looks selected.** It has a bright outline. On a home screen nothing is selected, so it reads as a glitch or a pressed state.
-4. **Tiles speak finance.** DXY, VIX, UST, TTF, FX. A newcomer can't read them. The percent also doesn't say over what time ("+2.8%" today? this week?).
-5. **No way to reach "All stories" from the home.** The screen is drawn, but the home has no link to it. **Inferred:** you scroll the grid to the end.
-6. **Following has no payoff on the home.** You can follow stories on All stories, but home tiles don't show it or put them first.
-7. **Event card has a big empty bottom half** in the mock. **Inferred:** it is stretched to fill the phone. If real, it wastes the best space on the screen.
+1. **Tile names are tickers.** BRENT, US2Y, DXY, VIX. A newcomer can't read them.
+2. **Tiles don't say how fresh a story is.** "12 updates" has no time next to it.
+3. **The percent has no time window.** Inferred: 24 hours.
+4. **The same news appears five times on the details screen.** The one-line summary, the Latest card, the first two timeline items and the first Topic news headline all say the talks stalled over sanctions relief.
+5. **The chain is jargon.** Ticker codes as labels, "breakeven up 7 bp", "4/5 signals" without saying what is counted, and the label "Causal chain".
+6. **No Follow on the details screen.** Following only exists on All stories.
+7. **Bitcoin looks as strong as Brent** on the market card, though the chain says low confidence.
+8. **"Trade Brent perps" and "Continues in MyBoon"** say little to a newcomer, and you are already in MyBoon.
 
 #### 4. Missing states
 
-Not drawn for the home: first visit, loading, nothing new, offline or stale, error, a lead image that fails, a very long headline, a story with no market number, pull to refresh. The mock itself shows broken images where the lead images and wordmark are missing, which is a hint these need a fallback. Draft 03 covers these.
+Not the focus here. A tile with no market number and a very long tile title are the two worth checking.
 
 #### 5. Proposed changes
 
-Ordered by user impact.
+Ordered by user impact. All are drafts, none filed.
 
-1. **Give Markets a visible door on the home** (Idea). One calm row with a one-line peek. Benefit: people find the smart-wallet and market screens. Reference: Robinhood home "Top movers" row; Coinbase "Trending". Draft, not yet filed: `/private/tmp/claude-503/-Users-bibhu--claude-spares-spare-7PjOcv/7db71393-281d-48c6-a800-f785a89bea25/scratchpad/drafts-v2/01-feed-home-markets-entry.md`
-2. **Calmer stories grid** (Idea). One page, plain names, a time on every percent, a visible "All stories →", no selected-looking outline. Benefit: you read the home in seconds and know where the rest is. Reference: Apple News Top Stories; Google Finance. Draft, not yet filed: `/private/tmp/claude-503/-Users-bibhu--claude-spares-spare-7PjOcv/7db71393-281d-48c6-a800-f785a89bea25/scratchpad/drafts-v2/02-feed-home-calmer-stories-grid.md`
-3. **Design the home states** (Idea). Placeholders, nothing-new line, offline with "Updated 2h ago", plain error with Try again, image fallback. Benefit: the home never looks broken. Reference: Instagram placeholders; Apple News offline. Draft, not yet filed: `/private/tmp/claude-503/-Users-bibhu--claude-spares-spare-7PjOcv/7db71393-281d-48c6-a800-f785a89bea25/scratchpad/drafts-v2/03-feed-home-states.md`
-4. **Followed stories come first and look followed** (Idea). Benefit: following visibly changes my home, so I keep following. Reference: Apple News My Topics; Google News Following. Draft, not yet filed: `/private/tmp/claude-503/-Users-bibhu--claude-spares-spare-7PjOcv/7db71393-281d-48c6-a800-f785a89bea25/scratchpad/drafts-v2/04-feed-home-followed-stories-first.md`
+1. **Details: stop saying the same news five times** (Idea). The summary becomes why it matters, the timeline starts before the latest update, and Topic news folds into the timeline with "Read →". Draft: `drafts-v3/01-details-stop-repeating.md`
+2. **Details: say the chain in plain words** (Idea). Codes become names, evidence becomes sentences, "4 of 5 signs agree", drop "Causal chain". Cards unchanged. Draft: `drafts-v3/02-details-chain-plain-words.md`
+3. **Tiles: same shapes, better words** (Idea). Plain market names, "12 updates · 40m", and one "24h moves" label in the title row. Draft: `drafts-v3/03-tiles-better-words.md`
+4. **Details: Follow, chart dots and a clearer button** (Idea). A "+ Follow" pill in the top bar, yellow story-update dots on the Brent chart, Bitcoin labelled "Also watching · low confidence", button "Trade Brent". Draft: `drafts-v3/04-details-follow-dots-button.md`
 
-Cut on purpose: no new widgets, no extra cards, no personalisation features beyond following. A better home here is a calmer home.
+Drafts live in the scratchpad folder next to this clone. Cut on purpose: no new sections, no layout changes.
 
 #### 6. Vision
 
-Open the app, read the one headline that matters, glance at three stories that are moving, see the next big event, and know exactly where to go for more. Everything else is one tap away, nothing is hidden, nothing shouts.
+A tile tells you what moved and how fresh the story is, in words you know. The details screen reads like a story: why it matters, what happened, what could follow. Every line says something new.
 
 #### 7. Must preserve
 
-- Lead carousel with peeking next card, pager bars and "All updates →".
-- Bigger lead tile in Developing stories; tap opens Topic detail.
-- Green and red with arrows and signs.
-- "Next big event" countdown card and its link to Calendar.
-- Three tabs: Feed, Apps, Wallet.
-- Calendar to Markets link.
+- The whole tile grid as drawn.
+- Details section order.
+- Up and down in words.
+- The "not a forecast" caution and the confidence line.
+- The optional trade button at the bottom.
 
 #### 8. Open questions for the owner
 
-- Is the empty bottom half of the event card real, or just the mock stretching to fill the phone?
-- What do the bell and the "b" avatar open? Not drawn.
-- Does the home refresh by pulling down? Does it update on its own?
-- How are lead updates and stories chosen and ordered? Does anything on the home change per person?
-- Is "Apps" understandable to a new user? What is inside it? (Not in this mock.)
-- Should Markets get its own door on the home, or is it meant to live under Calendar?
-- What is the time window on the tile percents? I assumed 24 hours.
+- Who is the reader: traders who know DXY, VIX and "perps", or newcomers? This sets how plain the words go.
+- Do the tile percents cover 24 hours?
+- Should the details screen get a Follow button?
+- Drop the Topic news list and link the timeline instead?
+- Is the story-dot overlay on the chart worth it?
