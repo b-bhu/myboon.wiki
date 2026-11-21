@@ -2,6 +2,23 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-21 — Wallet one screen
+
+### D55. Move runs on Relay; the app's own step finishes the last hop; launch on Solana and Base
+- **Chosen:** Bibhu, Nov 21, 2026 ([Wallet](https://github.com/b-bhu/myboon/wiki/Wallet)). Move goes through Relay and we build no bridge. Relay's API key stays on the MyBoon API server, which proxies the quote; it never ships in the app. For Deposit and Withdraw, Move handles the chain hop and each app's own deposit or withdraw step finishes the last hop until Relay is proven for that app. Launch scope is Solana and Base; Polygon and Polymarket are to be confirmed by a short Relay spike.
+- **Why:** Relay's docs do not list Polygon, and Phoenix and Pacifica deposits are program calls that a plain transfer does not complete. A key in the app can be pulled out of it, and Relay needs a key for quotes from Oct 2, 2026.
+- **Rejected:** shipping the Relay key in the app; promising Polymarket through Relay before it is confirmed; building our own bridge.
+
+### D54. Swap, Move, Send, Receive stay four modes in one fixed-size action panel
+- **Chosen:** Bibhu, Nov 21, 2026. The order is Swap | Move | Send | Receive, Swap first and the default. Swap is a mode of the panel, not a separate Trade Sheet. The panel body is a fixed 430px (about 65% of the screen) in every mode, with two columns, a chain dial in each column header, 231px lists, the amount just above the slider, and the status carried by the slider. Locked mock: [wallet.html](https://github.com/b-bhu/myboon/blob/37e0a5187cbc8510610a9e437ac4dbf4555885f7/docs/design/wallet.html), commit `37e0a51`.
+- **Why:** one size means the panel never jumps when someone switches mode, and the lists get room. The old layout gave the lists 128px.
+- **Rejected:** a merged Swap and Move panel (an app side has no token list, the dial gets crowded, and Jupiter and Relay quotes and errors differ); a cards-and-picker layout; an amount-first layout; a two-by-two token grid.
+
+### D53. The Wallet does everything except open a trade
+- **Chosen:** Bibhu, Nov 21, 2026. The Wallet shows balances, positions, orders and history, and does redeem, cash out, cancel, deposit, withdraw, swap, send, receive and move. Tapping an app's profile opens the Wallet with that app selected, so the separate profile screens go. Closing a position and adding liquidity go to the market screen, and a market screen shows a small "your position here" strip that opens the Wallet's app view. Spot rows open the chain's token list, not a Spot hub. Deposit is Move with To set to the app; Withdraw is Move with From set to the app.
+- **Why:** one central place answers "what do I have and what can I do with it". Opening a trade needs the price in front of the person, so it stays in the market screens.
+- **Rejected:** keeping a profile screen per app; doing close position and add liquidity in the Wallet; the Spot hub and shared Trade Sheet from the Aug 12 wallet PRD.
+
 ## 2026-11-21 — Calendar job reuses the latest_update_worker login
 
 ### D52. No new password for calendar_worker: grant it to latest_update_worker WITH INHERIT TRUE

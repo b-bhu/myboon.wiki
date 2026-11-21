@@ -184,19 +184,14 @@ What is missing or not confirmed:
 
 ## Decisions and open questions
 
-Decided (Nov 21, 2026):
+Decided (Nov 21, 2026). Full entries: [[Decision-Log]] D53, D54 and D55.
 
-- The action panel layout above is locked, with Swap | Move | Send | Receive in that order.
-- Close position and Meteora add liquidity go to the market screen.
-
-Defaults, **waiting for Bibhu's yes**:
-
-1. Each app's own deposit or withdraw step finishes the last hop until Relay is proven for that app.
-2. Swap is one of the four modes, not a Trade Sheet.
-3. Spot rows open the chain's token list, not a Spot hub.
-4. Redeem, cash out and cancel happen in the Wallet.
-5. The Relay key lives on the MyBoon API server.
-6. Move launches on Solana and Base. Polygon and Polymarket to be confirmed.
+- The action panel layout above is locked, with Swap | Move | Send | Receive in that order. Swap is a mode, not a Trade Sheet.
+- The Wallet does everything except open a trade. Redeem, cash out and cancel happen in the Wallet. Close position and Meteora add liquidity go to the market screen.
+- Spot rows open the chain's token list, not a Spot hub.
+- Each app's own deposit or withdraw step finishes the last hop until Relay is proven for that app.
+- The Relay key lives on the MyBoon API server.
+- Move launches on Solana and Base. Polygon and Polymarket are to be confirmed.
 
 Open:
 
