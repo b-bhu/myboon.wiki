@@ -2,10 +2,16 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
-## 2026-11-20 — Feed calendar "Last 3 times" on event entities
+## 2026-11-21 — Calendar job reuses the latest_update_worker login
+
+### D52. No new password for calendar_worker: grant it to latest_update_worker WITH INHERIT TRUE
+- **Chosen:** Bibhu, Nov 21, 2026 ([#702](https://github.com/b-bhu/myboon/issues/702), [PR #713](https://github.com/b-bhu/myboon/pull/713); applied to prod Nov 21, about 1:16 PM IST). `GRANT calendar_worker TO latest_update_worker WITH INHERIT TRUE`. `calendar_worker` stays NOLOGIN, with no password. The job connects as `latest_update_worker` (`CALENDAR_RELEASES_DATABASE_URL` is a copy of `LATEST_UPDATES_DATABASE_URL`, set on the VPS without printing it). A plain `GRANT` is not enough, because both roles are `NOINHERIT`.
+- **Why:** Bibhu asked to reuse an existing login rather than set a password on `calendar_worker`. `latest_update_worker` is the narrowest existing Atlas login, and its cron does not start at 21:00 UTC with the calendar job.
+- **Rejected:** a dedicated `calendar_worker` password; granting the table rights directly to `latest_update_worker`; reusing `entity_worker` or `analyst_worker`.
+
 
 ### D51. Event releases storage: upsert per (entity, date, title), insert-and-update-only worker, applied Nov 20
-- **Chosen:** spec in [#701](https://github.com/b-bhu/myboon/issues/701), built in [PR #705](https://github.com/b-bhu/myboon/pull/705), and applied to prod on Nov 20, 2026, about 10:40 PM IST, after Bibhu's yes (10:27 PM IST). `atlas.event_releases` is keyed unique on (`entity_id`, `release_date`, `source_title`), and that one index also serves the "last 3" read. Backpack's `source_event_id` is stored but not unique. `calendar_worker` gets select, insert and update with no delete, plus `id`, `slug` and `status` on entities only. It ships NOLOGIN with no password until Bibhu sets it. Rows go with their entity (cascade). No history trigger.
+- **Chosen:** spec in [#701](https://github.com/b-bhu/myboon/issues/701), built in [PR #705](https://github.com/b-bhu/myboon/pull/705), and applied to prod on Nov 20, 2026, about 10:40 PM IST, after Bibhu's yes (10:27 PM IST). `atlas.event_releases` is keyed unique on (`entity_id`, `release_date`, `source_title`), and that one index also serves the "last 3" read. Backpack's `source_event_id` is stored but not unique. `calendar_worker` gets select, insert and update with no delete, plus `id`, `slug` and `status` on entities only. It ships NOLOGIN with no password (D52: the calendar job reuses the `latest_update_worker` login instead of giving this role a password). Rows go with their entity (cascade). No history trigger.
 - **Why:** Backpack can send two prints of one series on one day (PPI Oct and Nov both on Jan 14, 2026), so a per-day key would drop one. Its event id hashes the release time and changes if a release moves, so it can't be the key. A worker that can't delete can't wipe history by mistake. Rows can be fetched again from Backpack, so cascading with the entity loses nothing that can't come back.
 - **Rejected:** a unique key on `source_event_id`; one row per entity per day; delete rights for the ingest job; a history trigger on the table.
 
