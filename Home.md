@@ -1,6 +1,7 @@
 # MyBoon Wiki
 - [[V4-Design]]
 - [[Feed]] — Feed home: latest updates, developing stories, calendar
+- [[Wallet]] — Wallet: action panel (swap, move, send, receive), portfolio, app view
 - [[Decision-Log]]
 - [[Roadmap]]
 - [[Sprint-Process]]

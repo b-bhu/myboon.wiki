@@ -1,0 +1,214 @@
+# Wallet
+
+The Wallet is where people see and move their money in MyBoon. It does everything except open a trade: balances, positions, orders, history, redeem, cancel, deposit, withdraw, swap, send, receive and move. Opening a trade stays in the market screens, where someone is looking at a price.
+
+Design (locked Nov 21, 2026): [wallet.html](https://github.com/b-bhu/myboon/blob/37e0a5187cbc8510610a9e437ac4dbf4555885f7/docs/design/wallet.html), branch `chore/wallet-one-screen-prd`, commit `37e0a51`. It is a clickable mock with fake data. To see it, check out the branch and open the file in a browser; add `?proto` for the clickable phone.
+
+```mermaid
+mindmap
+  root((Wallet))
+    Action panel
+      Swap
+      Move
+      Send
+      Receive
+    Portfolio
+      Total and allocation
+      Apps or Spot
+      Table, Map, Cards
+    App view
+      Cash, bets, P&L
+      Deposit and Withdraw
+      Positions, Orders, History
+```
+
+One screen. The action panel is on top and the Portfolio slides up from the bottom.
+
+```mermaid
+flowchart TD
+  Apps[Apps catalog: tap profile] --> App[Wallet with that app selected]
+  Row[Portfolio: tap an app row] --> App
+  Strip[Market screen: your position strip] --> App
+  Spot[Portfolio: tap a Spot row] --> Tokens[Token list for that chain]
+  App -->|Deposit| MoveTo[Move, To = the app]
+  App -->|Withdraw| MoveFrom[Move, From = the app]
+  App -->|Redeem, cash out, cancel| Here[Done in the Wallet]
+  App -->|Close position, add liquidity| Market[Market screen]
+```
+
+## 1. Action panel
+
+Four modes, in this order: **Swap | Move | Send | Receive**. Swap is the default. A segmented switch sits under the gold header (wordmark, bell, avatar).
+
+### Layout (locked)
+
+One layout for every mode, so the panel never changes size when someone switches.
+
+- The panel body is **430px** tall on a 390x844 phone. The gold area is 552px, about 65% of the screen. It is the same in every mode and state.
+- Two columns. Left is **Pay** (Swap) or **From** (Move). Right is **Receive** (Swap) or **To** (Move). A wire with a node joins the selected asset on each side.
+- At the right end of each column header is a **dial**. Drag it sideways or tap an icon. It snaps to the centred chain, which gets a gold ring, and the list below changes at once. In Move the dial picks a chain; the list shows that chain's wallet under "Chain" and its apps under "Apps".
+- Each list is 231px, about 5.8 rows, and scrolls. The selected asset is highlighted.
+- The amount and the 25 / 50 / 75 / Max chips sit just above the slider. Tapping the amount opens a keyboard (288px in the mock); the slider must stay visible for keyboards up to about 316px. Not tested on a device yet.
+- Assets show as icons. Avoid ticker text where an icon works.
+
+### The slider carries the status
+
+There is no separate quote strip. The slider's small line shows route, fees and time, or the rate for a same-chain swap. Its strong line is the action: "Swipe to move ...".
+
+| State | What the slider says |
+|---|---|
+| Idle | Route, fees, time. Strong line: the action and the amount |
+| Pending | "Step n of N" and the step |
+| Done | Fees and time. The chips become a one-line receipt |
+| Failed | The step, "money is safe", tap to retry |
+| No route | The reason. Tap to switch to a supported chain |
+
+Tapping the **i** on the slider shows the fee split: execution, app and swap cost. It is not always visible.
+
+### The four modes
+
+```mermaid
+flowchart LR
+  Swap[Swap: asset to asset, same chain] 
+  Move[Move: chain to chain, and app to chain]
+  Send[Send: to an address]
+  Receive[Receive: your address and QR]
+```
+
+- **Swap** uses the existing composer (`WalletActionPanel`, `useSwapController`). It is not a separate Trade Sheet.
+- **Move** pays from one place and receives at another. A place is a chain wallet or an app on that chain. It runs through Relay; we build no bridge. People review and sign.
+- **Send** takes an address, a token and an amount, then swipe to send. Launch scope in the mock: Solana USDC only.
+- **Receive** shows one QR card and a Copy button where the slider sits. Nothing is signed, so there is no swipe. A Solana | EVM toggle picks the address.
+
+Swap and Move stay separate. A merged panel was drawn and dropped for now: an app side has no token list, a dial of chains plus apps gets crowded, and same-chain swaps (Jupiter) and cross-chain moves (Relay) have different quotes, fees and errors.
+
+### Move and Relay
+
+Relay moves funds to a chain. It does not do an app's own last step.
+
+- **Polymarket** has its own bridge today. Whether Relay can deliver to Polygon or Polymarket's proxy wallet is **not confirmed**; Relay's docs do not list Polygon.
+- **Phoenix and Pacifica** deposits are program calls, not plain transfers. Relay delivers USDC to the Solana wallet; the app's own deposit step finishes it.
+- Relay's API key does not ship in the app. The MyBoon API proxies the quote.
+- Relay on Solana limits a standard transaction to 1232 bytes (`SOLANA_TX_TOO_LARGE`). Common routes need testing early.
+- Launch scope: Solana and Base. Polygon and Polymarket are to be confirmed.
+
+### If something is missing
+
+- Wallet not connected: the action panel shows how to connect.
+- No route: the slider says why and offers a supported chain.
+- A quote fails to load: the slider says so and lets people try again.
+- A move fails part-way: the slider says "money is safe" and offers a retry.
+
+### Requirements
+
+Must:
+
+- Show the four modes in the order Swap, Move, Send, Receive, with Swap selected on load.
+- Keep the panel body the same size in every mode and state.
+- Keep Swap working as it does today.
+- Show status, fees and time on the slider, and the fee split on tap.
+
+Should:
+
+- Let the dial pick a chain and update the list at once.
+- Keep the slider visible when the amount keyboard is open.
+
+### Acceptance
+
+People can switch between the four modes without the panel changing size. Swap works as today. Move quotes through the MyBoon API, shows fees and time, signs, and shows status until done or failed. Send and Receive work for Solana.
+
+## 2. Portfolio
+
+The Portfolio is the bottom of the screen and slides up to take more room.
+
+- A total and an allocation bar.
+- A **Table | Map | Cards** switch, and an **Apps | Spot** toggle.
+- The top five rows, then "more". Dust under $1 is hidden.
+- An **app row** shows its name, its value and one summary line, for example `Cash $120 · Bets $292 · +$18`. Tapping it opens the app view.
+- A **Spot row** opens the token list for that chain (`/spot`), not a Spot hub.
+- An app the person has not connected shows nothing. One app that fails shows a retry for that app; the others stay.
+
+### Requirements
+
+Must:
+
+- Show the total, the allocation bar, Apps | Spot, and the top five plus "more" in the Table view.
+- Show a summary line on each app row.
+- Open the app view from an app row, and the chain's token list from a Spot row.
+- Keep each app's loading and retry separate, and never blank a known value while a retry runs.
+
+Should:
+
+- Add the Map and Cards views after Table.
+
+## 3. App view
+
+Tapping an app opens the Wallet with that app selected. At the top: cash available, value in open positions, total P&L, and a **Deposit | Withdraw** strip. Under it, three tabs: **Positions | Orders | History**.
+
+Deposit opens Move with **To** set to the app. Withdraw opens Move with **From** set to the app. Until Relay is proven for an app, the app's own deposit or withdraw step finishes the last hop, behind the same flow.
+
+| App | Position types | Done in the Wallet | Goes to the market screen |
+|---|---|---|---|
+| Polymarket | Sports bet, up/down round | Redeem, cash out, cancel order | View market (from history) |
+| Phoenix | Long, short | Edit TP/SL, cancel conditional order | Close position |
+| Pacifica | Long, short | Edit TP/SL, cancel order | Close position |
+| Meteora | Pool position | Manage: claim fees, remove liquidity, claim and close | Add liquidity |
+| Spot | Token holdings | Swap (opens Swap with the token filled in) | Buy and Sell detail |
+
+A market screen shows a small "your position here" strip that opens the Wallet's app view.
+
+### Requirements
+
+Must:
+
+- Show cash, open-position value and P&L at the top of an app view.
+- Show Positions, Orders and History, with only the actions that fit each position type.
+- Do redeem, cash out and cancel in place. Send close position and add liquidity to the market screen.
+- Open Move prefilled from Deposit and Withdraw.
+
+### Acceptance
+
+A Polymarket user can open the Wallet, see cash, bets and P&L, redeem a won bet, cash out an open one, cancel an order, and start a deposit or withdrawal, without leaving the Wallet. Closing a Phoenix position takes them to the market screen.
+
+## Data
+
+What exists today: Polymarket cash, active picks, ready-to-collect and per-position P&L (computed on the phone); Spot balances and value; Phoenix trader state and history; Pacifica positions and orders (read from Pacifica by the phone); the Polymarket bridge and order endpoints.
+
+What is missing or not confirmed:
+
+- One value per app for Phoenix, Pacifica and Meteora. Not confirmed whether the server computes equity.
+- P&L per position for Phoenix, Pacifica and Meteora. Not checked.
+- Meteora has no API route; reads happen on the phone.
+- The user's own activity across apps. The existing wallet-activity endpoint covers tracked wallets, not the user's.
+- A Relay quote endpoint on the MyBoon API. It does not exist.
+
+## Decisions and open questions
+
+Decided (Nov 21, 2026):
+
+- The action panel layout above is locked, with Swap | Move | Send | Receive in that order.
+- Close position and Meteora add liquidity go to the market screen.
+
+Defaults, **waiting for Bibhu's yes**:
+
+1. Each app's own deposit or withdraw step finishes the last hop until Relay is proven for that app.
+2. Swap is one of the four modes, not a Trade Sheet.
+3. Spot rows open the chain's token list, not a Spot hub.
+4. Redeem, cash out and cancel happen in the Wallet.
+5. The Relay key lives on the MyBoon API server.
+6. Move launches on Solana and Base. Polygon and Polymarket to be confirmed.
+
+Open:
+
+- Does a market screen show the "your position here" strip? The mock says yes.
+- Send beyond Solana USDC: token support and an address book.
+- Relay: Polygon support, app fees, free-tier limits, time-estimate unit, SOL needed for fees. A short spike answers these.
+- Who owns the Relay account. Relay needs an API key for quotes from Oct 2, 2026.
+
+## Out of scope
+
+Opening trades and the market screens. Building bridge internals. The tracked-wallet feed. Fiat on and off ramps. What the bell opens.
+
+## Replaces
+
+The Coming-soon Send, Receive and Transfer tiles, and the Spot hub and Trade Sheet from the Aug 12 wallet PRD. The signer and connection model (wallet connectivity) and token identity stay as they are.
