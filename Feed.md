@@ -75,10 +75,11 @@ Whether a row also carries a tradable or market-open mark is **to be decided**.
 
 ### If something is missing
 
-- While updates are loading, people see a placeholder the size of one card.
+- While updates are loading, people see a skeleton shaped like the real content — a card for the carousel, tiles for the mosaic, a card for the calendar and row cards for the list — instead of a spinner, so nothing jumps when the real content lands.
 - If there are none: "No published updates yet."
 - If they fail to load: "Latest updates unavailable," with a way to try again.
 - If a refresh fails after cards were already shown, the cards stay, and people see: "Refresh failed. Showing the last loaded updates."
+- Every five minutes at rest, Feed refreshes updates and stories silently in place: fresh content is already on screen when it arrives. There is no "New updates" bar. A result that lands while a finger is down applies when the press ends, so nothing moves under the finger.
 
 ### Requirements
 
@@ -128,6 +129,7 @@ Must:
 
 - Sit in the middle of Feed, between latest updates and the calendar.
 - Each story shows the up to three markets its entity moves; prices come from Hyperliquid, and a missing or stale price shows nothing.
+- Show up to 20 developing stories, 10 per mosaic page.
 
 Everything else in this section is **to be decided**.
 
