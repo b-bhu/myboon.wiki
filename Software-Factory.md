@@ -4,8 +4,6 @@ A groomed GitHub issue goes in. A peer-reviewed PR with green CI comes out, and 
 
 **Motto:** run the code factory efficiently, cheaply and effectively. The process is built for agents, not humans.
 
-> Status (24 Nov 2026): this is the target line. The switch from the old review labels (`qa-approved`, `device-test`) to `pr-ready-to-review` and `pr-ready-to-merge` is being rolled out. Until it lands, the dispatcher still writes the old two.
-
 ## The line
 
 ```mermaid
@@ -14,12 +12,12 @@ flowchart LR
   A -->|dispatcher claims| B[building]
   B -->|builder opens PR| R[pr-ready-to-review]
   R -->|reviewer: 10/10 + CI green| M[pr-ready-to-merge]
-  R -->|send back, max 2 rounds| B
+  R -->|send back: builder fixes same PR, max 2 rounds| R
   M -->|CTO merges| S((shipped))
   A -.-> X[blocked]
   B -.-> X
   R -.-> X
-  X -->|CTO fixes issue in place| A
+  X -->|CTO fixes issue in place, removes blocked| A
   X --> C((closed / decided))
 ```
 
@@ -30,11 +28,11 @@ flowchart LR
 | `building` | The builder has claimed it and is working. | Dispatcher |
 | `pr-ready-to-review` | The PR is open and waiting for the peer reviewer. | Dispatcher |
 | `pr-ready-to-merge` | The reviewer scored 10 and CI is green on that head. | Dispatcher |
-| `blocked` | An agent stopped: the issue is wrong or incomplete, or the retry cap was hit. It carries a 3-sentence comment: the problem, a proposed fix, the next step. | Builder / dispatcher |
-| `needs-bucket` | Touches money, the wallet, the DB or a migration. It stays on through review, and Bibhu merges these. | Groomer |
+| `blocked` | An agent stopped: the issue is wrong or incomplete, or the retry cap was hit. It carries a 3-sentence comment: the problem, a proposed fix, the next step. The issue keeps `agent-ready`; the dispatcher skips it until `blocked` comes off. | Builder / dispatcher |
+| `needs-bucket` | Touches money, the wallet, the DB or a migration, or the review rounds ran out. It stays on through review, and Bibhu looks at these. | Groomer / dispatcher |
 
 **Rules of the line**
-- Once an issue is `agent-ready`, it never goes back to `grooming`. It ends as shipped, closed or decided. When it's `blocked`, the CTO fixes the issue text in place and puts it back on `agent-ready`, or closes it.
+- Once an issue is `agent-ready`, it never goes back to `grooming`. It ends as shipped, closed or decided. When it's `blocked`, the CTO fixes the issue text in place and removes `blocked` (it's still `agent-ready`), splits it, or closes it.
 - There's no device test and no QA label. Review means the peer reviewer.
 - Agents never merge, push to `main` or deploy.
 
@@ -68,7 +66,7 @@ flowchart LR
 - Apple 1 is the issue, plus the discussion and the mock frame for UI, or the issue spec for backend. Apple 2 is the code.
 - **Mock = look, issue = behavior contract.** If the mock and the issue disagree, the reviewer follows the frame for the look and the issue for behavior and names, and says which it followed.
 - Anything visible in the frame that isn't in the issue gets named as a leftover with a follow-up. It isn't shipped silently and it isn't dropped silently.
-- **At most 2 review rounds.** A send-back fixes only the miss, on the same PR. After that the issue goes to `blocked`.
+- **At most 2 review rounds.** A send-back fixes only the miss, on the same PR. After that the issue gets `blocked` + `needs-bucket`.
 
 ## The token-cost rule
 
