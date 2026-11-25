@@ -1,6 +1,6 @@
 # Software Factory
 
-A groomed GitHub issue goes in. A peer-reviewed PR with green CI comes out, and a human merges it. Agents do the labor, and humans set direction, groom issues and own the merge.
+A groomed GitHub issue goes in. A peer-reviewed PR with green CI comes out, and the dispatcher squash-merges it once every gate is green. Agents do the labor, and humans set direction, groom issues and hold veto power via `needs-bucket` / `do-not-merge`.
 
 **Motto:** run the code factory efficiently, cheaply and effectively. The process is built for agents, not humans.
 
@@ -13,7 +13,8 @@ flowchart LR
   B -->|builder opens PR| R[pr-ready-to-review]
   R -->|reviewer: 10/10 + CI green| M[pr-ready-to-merge]
   R -->|send back: builder fixes same PR, max 2 rounds| R
-  M -->|CTO merges| S((shipped))
+  M -->|dispatcher: all gates green| S((shipped))
+  M -.->|conflict| R
   A -.-> X[blocked]
   B -.-> X
   R -.-> X
@@ -27,23 +28,23 @@ flowchart LR
 | `agent-ready` | Complete input, so any builder can take it. Open decisions: none. | CTO |
 | `building` | The builder has claimed it and is working. | Dispatcher |
 | `pr-ready-to-review` | The PR is open and waiting for the peer reviewer. | Dispatcher |
-| `pr-ready-to-merge` | The reviewer scored 10 and CI is green on that head. | Dispatcher |
+| `pr-ready-to-merge` | The reviewer scored 10 and CI is green on that head; queued for gated auto-merge. | Dispatcher |
 | `blocked` | An agent stopped: the issue is wrong or incomplete, or the retry cap was hit. It carries a 3-sentence comment: the problem, a proposed fix, the next step. The issue keeps `agent-ready`; the dispatcher skips it until `blocked` comes off. | Builder / dispatcher |
 | `needs-bucket` | Touches money, the wallet, the DB or a migration, or the review rounds ran out. It stays on through review, and Bibhu looks at these. | Groomer / dispatcher |
 
 **Rules of the line**
 - Once an issue is `agent-ready`, it never goes back to `grooming`. It ends as shipped, closed or decided. When it's `blocked`, the CTO fixes the issue text in place and removes `blocked` (it's still `agent-ready`), splits it, or closes it.
 - There's no device test and no QA label. Review means the peer reviewer.
-- Agents never merge, push to `main` or deploy.
+- Only the dispatcher script auto-merges `pr-ready-to-merge` PRs (under strict gates); builder/reviewer agents never merge, push to `main` or deploy.
 
 ## Who does what
 
 | Role | Job | Never |
 |---|---|---|
-| **CTO** | Grooms issues to the template, and merges `pr-ready-to-merge` PRs. | Hands over an issue with open decisions. |
+| **CTO** | Grooms issues to the template, writes `Depends on #N` lines, and handles `blocked` / `needs-bucket` issues. | Hands over an issue with open decisions. |
 | **Builder** (Hermes `myboon-builder`, GLM) | Takes one `agent-ready` issue and opens one PR. Takes the issue apart first. If anything is missing, it stops with `blocked`. | Guesses, merges, or touches labels the dispatcher owns. |
 | **Peer reviewer** (Hermes `myboon-qa`, GLM) | Scores the PR against the issue: the two apples, 1–10. Posts one comment, either sign-off or send back. | Changes labels or code. |
-| **Dispatcher** (cron, every 5 min) | Claims work, runs one builder and one reviewer at a time, and moves labels. | Runs two builds at once. |
+| **Dispatcher** (cron, every 5 min) | Claims work (oldest-first, respecting `Depends on #N`), runs one builder and one reviewer at a time, moves labels, and squash-merges gated `pr-ready-to-merge` PRs. | Runs two builds at once or merges without every gate green. |
 
 ## Two apples: how a PR is scored
 
@@ -75,6 +76,12 @@ Tokens are the currency. Every line read or written costs money, and every futur
 - Read only what you need, write the smallest change that does the job, and reuse what already exists before adding.
 - Keep files organised so the next change lines up: one clear place for each thing, consistent names, no duplicated logic.
 - There's no line cap. A change that scatters across unrelated files isn't one unit, so split it.
+
+## Auto-merge, conflicts, and `Depends on #N`
+
+- **Gated auto-merge (every 5 min):** For each open `pr-ready-to-merge` PR, the dispatcher squash-merges (`--squash --delete-branch`) only if all hold: branch starts with `agent/`, neither the PR nor linked issue carries `needs-bucket` or `do-not-merge` (or `blocked`), the latest `myboon-qa: SIGN-OFF` is `10/10` for the exact head SHA, all CI checks are finished and green, and GitHub reports `MERGEABLE` + `CLEAN`. If a new commit pushed after sign-off leaves the head without `SIGN-OFF`, the dispatcher resets the PR to `pr-ready-to-review` for re-review.
+- **Merge conflicts:** If a `pr-ready-to-merge` PR is `CONFLICTING` (or the merge fails due to a conflict), the dispatcher drops `pr-ready-to-merge`, adds `pr-ready-to-review`, and posts a `myboon-qa: SEND BACK` comment telling the builder to rebase on `origin/main`, resolve, and re-run checks. This counts toward the max-2 review rounds (`blocked` + `needs-bucket` if exhausted).
+- **Dependencies (`Depends on #N`):** In the issue body (e.g. under `## Dependencies`), write `Depends on #906, #803`. The dispatcher skips any `agent-ready` candidate while any referenced `#N` is still `OPEN`, and picks it up automatically on the first tick after `#N` closes.
 
 ## Numbers (last 10 runs, 24 Nov 2026)
 
