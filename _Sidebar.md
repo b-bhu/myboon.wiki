@@ -8,6 +8,7 @@
 - [[V4-Design]]
 - [[Feed]]
 - [[Wallet]]
+- [[Wallet Connection|Wallet-Connection]]
 - [[Product-Improvement-Plan]]
 
 **How we build**

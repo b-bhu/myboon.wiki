@@ -2,6 +2,14 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-26 — Wallet connection
+
+### D56. Email users get both wallets at sign-in; external users get EVM only on Polymarket
+- **Chosen:** Bibhu, Nov 26, 2026 ([Wallet Connection](https://github.com/b-bhu/myboon/wiki/Wallet-Connection)). Email users get both Solana and EVM embedded wallets at sign-in, right after the email code. Existing email users without an EVM wallet get one silently on their next app open. External wallet users get an embedded EVM wallet only when they first open Polymarket; the app shows it as EVM via Privy, and the external wallet stays the main Solana account, with a clear switch and one shared disconnect state. Export of the EVM key uses the same Privy Home flow as email users, with that email or Google; the external Solana key is not exported.
+- **Why:** holding the EVM wallet back until Polymarket added a slow extra step for email users and saved nothing. External users should not be asked to create an EVM wallet until they need it, because that step requires an email or Google sign-in they did not ask for.
+- **Rejected:** the old dormant-chain rule (no address until the chain is used); making an EVM wallet for external users at the moment they connect Phantom or Seeker.
+
+
 ## 2026-11-21 — Wallet one screen
 
 ### D55. Move runs on Relay; the app's own step finishes the last hop; launch on Solana and Base
