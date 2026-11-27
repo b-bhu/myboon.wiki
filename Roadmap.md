@@ -2,7 +2,7 @@
 
 Sprints and how they work: [[Sprint-Process]]. Decisions: [[Decision-Log]].
 
-When Bucket asks **"where are we at?"**, answer from this page first (Sprint 3 current step), then open issues / VPS state as proof.
+When Bucket asks **"where are we at?"**, answer from this page first (Sprint 4 current step), then open issues / VPS state as proof.
 
 ## Sprint 1 (Oct 15–28): V4 foundation
 Goal: the full V4 foundation ready and every process running properly.
@@ -22,16 +22,27 @@ Goal: the full V4 foundation ready and every process running properly.
 
 Milestone was [Sprint 2](https://github.com/b-bhu/myboon/milestone/4) (due 2026-11-11).
 
-## Sprint 3 (Nov 13–27): latest updates
-Goal: ship latest updates, the per-entity catch-up that replaces the legacy editor-draft and publisher (see D34, D43–D45).
+## Sprint 3 (Nov 13–27): latest updates (closed Nov 27)
+Goal: ship latest updates, the per-entity catch-up that replaces the legacy editor-draft and publisher (see D34, D43–D45). Done: 105 items closed. The build was [#623](https://github.com/b-bhu/myboon/issues/623) with sub-issues [#629](https://github.com/b-bhu/myboon/issues/629)–[#638](https://github.com/b-bhu/myboon/issues/638), live since Nov 17. From Nov 23 the sprint also took the wallet one-screen work.
 
-- **Latest updates** — an editor job writes a short update per entity. Build tracked in [#623](https://github.com/b-bhu/myboon/issues/623) and sub-issues [#629](https://github.com/b-bhu/myboon/issues/629)–[#638](https://github.com/b-bhu/myboon/issues/638).
+Milestone: [Sprint 3](https://github.com/b-bhu/myboon/milestone/6) (closed Nov 27).
+
+## Sprint 4 (Nov 27–Dec 11): wallet
+Goal: wallet sign-in with the external wallet as the main account (D57), then the wallet app views and Portfolio.
+
+```mermaid
+flowchart LR
+  A[#947 crash fix, merged] --> B[#948 SIWS sign-in, building]
+  B --> C[Backup email and export page, not filed]
+  D[#912 Home total, merged] --> E[Wallet one screen #714]
+```
 
 ### Current pointer (update when the step changes)
-- **Done:** entity manager (Nov 6) and pipeline restart (Nov 6); developing stories no longer expire after 7 days (#610, Nov 9); Feed home as a topic mosaic ([PR #616](https://github.com/b-bhu/myboon/pull/616), Nov 13).
-- **Now:** latest updates ([#623](https://github.com/b-bhu/myboon/issues/623)) — eval set ([#629](https://github.com/b-bhu/myboon/issues/629)) waiting on Bibhu's labels; tables ([#630](https://github.com/b-bhu/myboon/issues/630)) ready to merge, not on prod.
-- **Then:** dark run and go-live after the job is built; then client stitch.
+- **Done:** crash fix [#947](https://github.com/b-bhu/myboon/issues/947) ([PR #949](https://github.com/b-bhu/myboon/pull/949)); Home total from the wallet summary [#912](https://github.com/b-bhu/myboon/issues/912) ([PR #945](https://github.com/b-bhu/myboon/pull/945)).
+- **Now:** SIWS sign-in and EVM on opening Polymarket, [#948](https://github.com/b-bhu/myboon/issues/948) (`agent-ready`).
+- **Then:** wallet one screen ([#714](https://github.com/b-bhu/myboon/issues/714)); Polymarket app view and trading issues already in the sprint; backup email and export page once Bibhu says it ships with #948.
+- **Waiting on Bibhu:** Relay key ([#811](https://github.com/b-bhu/myboon/issues/811)); `workflow` token scope for [#897](https://github.com/b-bhu/myboon/issues/897).
 
-_Pointer updated Nov 14, 2026._
+_Pointer updated Nov 27, 2026._
 
-Milestone: [Sprint 3](https://github.com/b-bhu/myboon/milestone/6) (due 2026-11-27).
+Milestone: [Sprint 4](https://github.com/b-bhu/myboon/milestone/7) (due 2026-12-11).
