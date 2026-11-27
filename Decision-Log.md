@@ -2,6 +2,18 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-11-27 — Wallet one screen
+
+### D59. Spot rows get balance and price in two small steps; the market strip reads the screen's own position
+- **Chosen:** Bibhu, Nov 27, 2026 ("go with your recommendation"). The Spot app view's missing balance and price line is built as two child issues of #844: balance first (#955), then price (#956, closes #844). Both use fields the API already fetches from Helius; the wallet summary only has to stop dropping them. The market-screen "Your position here" strip (#866) reads the position the market screen already loads, shows the largest one when two outcomes are held, and opens the Wallet's Polymarket app view through a Home route param.
+- **Why:** the data already exists, so no new server route is needed; small steps keep each pull request reviewable.
+- **Rejected:** one large Spot issue; a new server route or wallet-summary dependency for the market strip; one strip row per held outcome.
+
+### D58. The Swap keyboard fix follows the phone's live keyboard on every phone
+- **Chosen:** Bibhu, Nov 27, 2026 ("how can we do this for rest of the phones"). The Wallet's Swap lifts its panel by whatever the keyboard covers, using the live keyboard height from `react-native-keyboard-controller` and the slider's measured position (#805). No keyboard height is written into the code.
+- **Why:** keyboard heights differ by phone, keyboard app and split or floating mode, so a number measured on one phone would break on others.
+- **Rejected:** measuring the keyboard on one phone and hardcoding the result.
+
 ## 2026-11-26 — Wallet connection
 
 ### D57. External wallet is the main Privy account through Sign-In With Solana
