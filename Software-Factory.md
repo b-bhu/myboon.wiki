@@ -44,7 +44,7 @@ flowchart LR
 | **CTO** | Grooms issues to the template, writes `Depends on #N` lines, and handles `blocked` / `needs-bucket` issues. | Hands over an issue with open decisions. |
 | **Builder** (Hermes `myboon-builder`, GLM) | Takes one `agent-ready` issue and opens one PR. Takes the issue apart first. If anything is missing, it stops with `blocked`. | Guesses, merges, or touches labels the dispatcher owns. |
 | **Peer reviewer** (Hermes `myboon-qa`, GLM) | Scores the PR against the issue: the two apples, 1–10. Posts one comment, either sign-off or send back. | Changes labels or code. |
-| **Dispatcher** (cron, every 5 min) | Claims work (oldest-first, respecting `Depends on #N`), runs one builder and one reviewer at a time, moves labels, and squash-merges gated `pr-ready-to-merge` PRs. | Runs two builds at once or merges without every gate green. |
+| **Dispatcher** (cron, every 5 min) | Claims work (oldest-first, respecting `Depends on #N`), runs one builder and one reviewer side by side, keeps going while work waits, moves labels, and squash-merges gated `pr-ready-to-merge` PRs. | Runs two builds at once or merges without every gate green. |
 
 ## Two apples: how a PR is scored
 
@@ -82,6 +82,25 @@ Tokens are the currency. Every line read or written costs money, and every futur
 - **Gated auto-merge (every 5 min):** For each open `pr-ready-to-merge` PR, the dispatcher squash-merges (`--squash --delete-branch`) only if all hold: branch starts with `agent/`, neither the PR nor linked issue carries `needs-bucket` or `do-not-merge` (or `blocked`), the latest `myboon-qa: SIGN-OFF` is `10/10` for the exact head SHA, all CI checks are finished and green, and GitHub reports `MERGEABLE` + `CLEAN`. If a new commit pushed after sign-off leaves the head without `SIGN-OFF`, the dispatcher resets the PR to `pr-ready-to-review` for re-review.
 - **Merge conflicts:** If a `pr-ready-to-merge` PR is `CONFLICTING` (or the merge fails due to a conflict), the dispatcher drops `pr-ready-to-merge`, adds `pr-ready-to-review`, and posts a `myboon-qa: SEND BACK` comment telling the builder to rebase on `origin/main`, resolve, and re-run checks. This counts toward the max-2 review rounds (`blocked` + `needs-bucket` if exhausted).
 - **Dependencies (`Depends on #N`):** In the issue body (e.g. under `## Dependencies`), write `Depends on #906, #803`. The dispatcher skips any `agent-ready` candidate while any referenced `#N` is still `OPEN`, and picks it up automatically on the first tick after `#N` closes.
+
+## How the line runs (since 1 Dec 2026)
+
+```mermaid
+flowchart LR
+  T[Cron fires, every 5 min] --> B[Builder leg]
+  T --> Q[Reviewer leg]
+  B -->|run done, more work waiting| B
+  Q -->|run done, more work waiting| Q
+  B --> F[One fixed folder: ~/work/myboon-builder]
+  B --> C1[Memory cap 2.5 GB]
+  Q --> C2[Memory cap 1.4 GB]
+```
+
+- **One builder folder.** Every build, CI fix, send-back fix and resume runs in `~/work/myboon-builder`. It's reset to a clean `origin/main` (leftovers are stashed, not deleted) and switched to `agent/<slug>-<n>`. No git worktrees, so disk stays flat.
+- **No waiting for the next tick.** When a run finishes and more work is eligible, the next one starts right away. The limit is 6 runs per leg and a start budget under the 1-hour cron limit.
+- **Reviewer alongside the builder.** They hold separate locks, so a review doesn't wait for a build. Still at most 1 builder and 1 reviewer.
+- **Memory fence.** Each run gets its own memory cap. If a test eats too much, the kill stays inside that run and production isn't touched. A build cut off this way is resumed once. If it's cut off again, it gets `blocked`.
+- **pnpm 10.28** (the repo pin) inside every build.
 
 ## Numbers (last 10 runs, 24 Nov 2026)
 
