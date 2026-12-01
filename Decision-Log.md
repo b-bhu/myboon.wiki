@@ -2,6 +2,13 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-12-01 — Internal admin API
+
+### D60. One internal API for reads and named writes, a key per caller, every write logged and undoable
+- **Chosen:** Bibhu, Dec 1, 2026, 8:37 AM IST ("go with your recommendation"); builder changed to CTO at 8:44 AM IST. Bibhu and our bots get one internal API under `/internal/atlas`. (1) Reads ship first ([#958](https://github.com/b-bhu/myboon/issues/958)): signals, analyst decisions, entities, entity items, latest updates and aliases, with filters, paging and limits, plus the rebuilt `atlas` CLI, so Content Producer and Onchain Data are unblocked. (2) Writes come second ([#959](https://github.com/b-bhu/myboon/issues/959)) as five named actions: edit an entity, merge two entities, move an item, approve or reject a proposed entity, and re-run the analyst on a signal. There is no open-ended table editing. (3) Each caller has its own key with a role of read or write. Only Bibhu's key can write at first, and bots are read-only. Keys are set by Bibhu and stored as hashes only. (4) Every write is logged in a new append-only `atlas.admin_actions` table (caller, action, before, after) and can be undone, and deletes are soft only. That migration is reviewed by DB Guy and applied only after Bibhu's explicit yes, with a backup and a tested rollback. CTO builds both issues, not the Hermes developer agent.
+- **Why:** PR #829 deleted the bots' read-only window, and Bibhu also wants to fix pipeline data without the Supabase console. Named actions keep the data consistent, a key per caller shows who changed what, and the log makes every change reversible.
+- **Rejected:** restoring the pre-#829 code as it was; open-ended edits of every table; one shared key for everyone; hard deletes.
+
 ## 2026-11-27 — Wallet one screen
 
 ### D59. Spot rows get balance and price in two small steps; the market strip reads the screen's own position
