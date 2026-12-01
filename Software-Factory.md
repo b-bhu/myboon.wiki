@@ -101,6 +101,7 @@ flowchart LR
 - **Reviewer alongside the builder.** They hold separate locks, so a review doesn't wait for a build. Still at most 1 builder and 1 reviewer.
 - **Memory fence.** Each run gets its own memory cap. If a test eats too much, the kill stays inside that run and production isn't touched. A build cut off this way is resumed once. If it's cut off again, it gets `blocked`.
 - **pnpm 10.28** (the repo pin) inside every build.
+- **First run on the new line (1 Dec):** #955 hit its memory cap 3 times and still shipped [PR #963](https://github.com/b-bhu/myboon/pull/963) in 9 minutes (2.6M tokens). The reviewer signed it off in 2.5 minutes, and it auto-merged at 3:00 PM IST.
 
 ## Numbers (last 10 runs, 24 Nov 2026)
 
