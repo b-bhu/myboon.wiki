@@ -2,6 +2,13 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-12-02 — Internal admin API: re-run signal
+
+### D64. A re-run may overwrite only the analyst's own 'none' decision, by a plain UPDATE under an RLS policy
+- **Chosen:** DB Guy review on [PR #1000](https://github.com/b-bhu/myboon/pull/1000) ([#978](https://github.com/b-bhu/myboon/issues/978)), merged `ed072331`. Applied to prod on Dec 2, 2026, 8:40 PM IST (version `20261202130000`, `atlas_admin_rerun_signal`), after Bibhu's direct yes at 8:34 PM IST ("can you apply this migration as well https://github.com/b-bhu/myboon/issues/978"). `analyst_worker` gets UPDATE on the eight analyst columns of `atlas.decisions` and the policy `analyst_worker_update`: `using (em_status = 'none')`, `with check (em_status in ('none','pending'))`. The analyst inserts with `on conflict do nothing` and then runs a plain `update ... where em_status = 'none'`. `atlas.admin_undo` gained a `rerun_signal` branch, and its generic branch is unchanged. #981 (`20261202113000`) was not applied yet; it doesn't replace `admin_undo`, so applying it later is safe and its version row gets set by hand (as in D62).
+- **Why:** a re-run must never touch a row the entity manager owns. With a plain UPDATE, pending and story rows just match 0 rows. `ON CONFLICT DO UPDATE ... WHERE` raises 42501 on them instead (proven on local PG 17), which would fail the analyst's claim.
+- **Rejected:** `ON CONFLICT DO UPDATE` (RLS error on non-none rows); a table-wide UPDATE grant; letting undo of a re-run proceed when entity items exist (strict 409).
+
 ## 2026-12-02 — Wallet Move signing
 
 ### D63. Move signs Relay's standard v0 transaction with Relay's lookup tables; no v1 at launch
