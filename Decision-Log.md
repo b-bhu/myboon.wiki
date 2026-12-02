@@ -2,6 +2,13 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-12-02 — Wallet Move signing
+
+### D63. Move signs Relay's standard v0 transaction with Relay's lookup tables; no v1 at launch
+- **Chosen:** CTO, Dec 2, 2026, after the [#812](https://github.com/b-bhu/myboon/issues/812) spike verdict, directly per Bibhu via Hermes Engineer. Wallet Move ([#816](https://github.com/b-bhu/myboon/issues/816)) signs Relay's standard v0 transaction through Privy's existing `signTransaction` path, built with Relay's address-lookup tables. We do not request `useV1Transaction`. The app must compress with the lookup tables when it builds the transaction (a static build breaks the 1232-byte limit on JUP and WETH routes). If the phone sign fails on a real device, the fallback is quote-time steering: offer only routes and amounts that fit 1232 bytes, and show the failed state ([#818](https://github.com/b-bhu/myboon/issues/818)). The device sign itself is still untested; Bibhu runs it after #816 merges.
+- **Why:** about 116 read-only quotes gave 0 `SOLANA_TX_TOO_LARGE`; compressed v0 builds stay at or under 825 bytes signed; the installed Privy SDK signs versioned transactions. It needs no new signer or dependency.
+- **Rejected:** Relay's v1 build (Privy signing of that envelope is unverified); a Phantom or Mobile Wallet Adapter wallet for Solana moves (changes the login story, stays Bibhu's call).
+
 ## 2026-12-01 — Internal admin API
 
 ### D62. Drop the two dormant tables now, applied after a newer migration
