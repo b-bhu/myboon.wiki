@@ -1,6 +1,6 @@
 # Agent-ready issue template
 
-The issue is the factory's whole input. The builder builds exactly what it says. The peer reviewer scores the PR against it, 1–10 (10 = no blocker, merge now). Anything the issue doesn't say won't get built or checked.
+The issue is the factory's whole input. The builder builds exactly what it says. The peer reviewer runs two passes on the same commit (Pass A: contract, Pass B: trace) and signs off only when both are 10/10. Anything the issue doesn't say won't get built or checked.
 
 Use this for every issue that will be labelled `agent-ready`. How the line works is on [[Software Factory|Software-Factory]].
 
@@ -22,7 +22,7 @@ flowchart LR
   A --> B[building]
   B --> R[pr-ready-to-review]
   R --> M[pr-ready-to-merge]
-  M -->|CTO merges| D((shipped))
+  M -->|gated auto-merge| D((merged to main))
   A -.-> X[blocked]
   B -.-> X
   R -.-> X
@@ -30,7 +30,7 @@ flowchart LR
   X -->|or| C((closed / decided))
 ```
 
-Once an issue is `agent-ready`, it never goes back to `grooming`. If it turns out wrong, it goes to `blocked` and the CTO fixes it in place.
+Once an issue is `agent-ready`, it never goes back to `grooming`. If it turns out wrong, it goes to `blocked` and the CTO fixes it in place. Gated auto-merge lands the PR on `main`. It does not put a build on a phone.
 
 ## Template
 
@@ -38,7 +38,8 @@ Copy everything inside the block into a new issue. Every section is required, bu
 
 ```markdown
 <!-- This issue is the factory's whole input. The builder builds exactly what is written here.
-     The peer reviewer scores the PR against it, 1-10 (10 = no blocker, merge now).
+     The peer reviewer runs two passes on the same commit (Pass A: contract, Pass B: trace)
+     and signs off only when both are 10/10.
      Anything not written here will not be built or checked. Nothing may rely on chat history.
      Every section is required; one line is fine. State every number, size, name and copy string ONCE. -->
 
@@ -81,10 +82,10 @@ Copy everything inside the block into a new issue. Every section is required, bu
 - Before you start: <!-- #n must be merged, or "none" -->
 - Shares files with: <!-- #n (rebase if it merged first), or "none" -->
 - Unblocks: <!-- #n, or "none" -->
-- needs-bucket: <!-- yes (money, wallet, DB or migration) | no -->
 
 ## Acceptance checklist
-<!-- The reviewer scores against this list. Each item is a yes/no that can be checked from the diff, the tests or the mock frame.
+<!-- The reviewer scores against this list. Pass A checks each item against the diff, the tests or the mock frame.
+     Pass B traces each user-action item through the code, so name the user action (tap, type, error).
      Given/when/then is fine, as long as the answer is yes or no. Cover the states named in the behavior contract. -->
 - [ ] 
 
@@ -103,7 +104,7 @@ none
 - [ ] UI: every value written in this issue matches the frame.
 - [ ] Backend: inputs, outputs, errors and preserved names are written.
 - [ ] One coherent change, and Scope lists real paths.
-- [ ] Every acceptance item is a yes/no.
+- [ ] Every acceptance item is a yes/no that names the user action (tap, type, error) where there is one.
 - [ ] Open decisions: none.
 ```
 
@@ -120,13 +121,13 @@ none
 | Scope | Real paths, with new files marked "new". If you can't name the files, the issue isn't ready. |
 | Not in this unit | Leftovers in the same frame, each with an issue number. It stops silent scope creep and silent drops. |
 | Must preserve | Contracts other code depends on. |
-| Dependencies | What has to merge first, sibling issues that touch the same file, and whether it's `needs-bucket`. |
-| Acceptance checklist | Yes/no items that can be checked from the diff, the tests or the frame. The reviewer's 1–10 score comes from this list. |
+| Dependencies | What has to merge first, and sibling issues that touch the same file. |
+| Acceptance checklist | Yes/no items that can be checked from the diff, the tests or the frame. Name the user action (tap, type, error), because Pass B traces each item through the code. The reviewer's 1–10 scores come from this list. |
 | Tests | Exact tests and the command. CI is the gate. No device test. |
 | Open decisions | Has to say "none" before `agent-ready`. |
 | Pre-flight | The groomer ticks every box before adding `agent-ready`. If one box is unticked, the issue stays in grooming. |
 
 ## Where this lives
 
-- Wiki (this page): the readable copy, with the reasons behind each rule.
-- Repo: `.github/ISSUE_TEMPLATE/agent-ready.md` is the copy GitHub offers when you open a new issue. Change both together.
+- Wiki (this page): the SDLC source of truth, with the reasons behind each rule. If this page and the repo form disagree, this page wins.
+- Repo: `.github/ISSUE_TEMPLATE/agent-ready.md` is a convenience copy GitHub offers when you open a new issue. Updating that form is a later small PR.
