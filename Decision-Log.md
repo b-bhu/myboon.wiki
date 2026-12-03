@@ -2,6 +2,13 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-12-03 — Internal admin API: move item and merge entities
+
+### D65. Move-item and merge-entities go to prod together, move-item first; #981's version row goes in out of order
+- **Chosen:** DB Guy applied [PR #981](https://github.com/b-bhu/myboon/pull/981) ([#977](https://github.com/b-bhu/myboon/issues/977), merge `3627ffbb`) and then [PR #1001](https://github.com/b-bhu/myboon/pull/1001) ([#979](https://github.com/b-bhu/myboon/issues/979), merge `f1e849d6`) to prod on Dec 3, 2026, at 8:33 PM and 8:34 PM IST, after Bibhu's direct yes at 8:30 PM IST ("Apply both on prod: #981 move-item first, then #1001 merge-entities"). Files came from main `32bb8263`, hashes as reviewed. Each was applied alone with `apply_migration`; the connector stamped `20261203150357` and `20261203150445`, and DB Guy set the rows to `20261202113000` (`atlas_admin_move_item`) and `20261202140000` (`atlas_admin_merge_entities`). 67 rows became 69; the latest is `20261202140000`. #981's version is older than #1000 (`20261202130000`), which was already on prod, so its row sits out of order, the same way #891 did (D62). `atlas.admin_undo` was not touched by either file and stayed at md5 `4f271ede…` before and after each apply. Both functions: security definer, `search_path=''`, `TimeZone=UTC`, execute for `service_role` only. Backup `/workspace/backups/981-pre-apply-20261203-203216/`; no live admin action was run on prod.
+- **Why:** the two files only create functions, so the order is about version numbers, not dependencies (merge-entities was tested without move-item). Applying move-item first keeps the file versions in sequence, and a failed #981 would have stopped #1001.
+- **Rejected:** applying #1001 alone and leaving #981 for later (the "move item" admin action would keep erroring); renumbering #981 to a newer version to avoid the gap (the repo file name and the prod row would then disagree).
+
 ## 2026-12-02 — Internal admin API: re-run signal
 
 ### D64. A re-run may overwrite only the analyst's own 'none' decision, by a plain UPDATE under an RLS policy
