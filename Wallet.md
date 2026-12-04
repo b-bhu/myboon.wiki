@@ -46,7 +46,7 @@ One layout for every mode, so the panel never changes size when someone switches
 
 - The panel body is **430px** tall on a 390x844 phone. The gold area is 552px, about 65% of the screen. It is the same in every mode and state.
 - Two columns. Left is **Pay** (Swap) or **From** (Move). Right is **Receive** (Swap) or **To** (Move). A wire with a node joins the selected asset on each side.
-- At the right end of each column header is a **dial**. Drag it sideways or tap an icon. It snaps to the centred chain, which gets a gold ring, and the list below changes at once. In Move the dial picks a chain; the list shows that chain's wallet under "Chain" and its apps under "Apps".
+- **Move has no dial (decided 4 Dec 2026).** From lists what you hold: "Apps" (cash in Polymarket, Phoenix, Pacifica) then "Solana wallet" (your tokens). To lists the same apps and Solana tokens, plus "Other token…" (the Swap token search). Swap is now the vertical card layout (PR #1043).
 - Each list is 231px, about 5.8 rows, and scrolls. The selected asset is highlighted.
 - The amount and the 25 / 50 / 75 / Max chips sit just above the slider. Tapping the amount opens a keyboard (288px in the mock); the slider must stay visible for keyboards up to about 316px. Not tested on a device yet.
 - Assets show as icons. Avoid ticker text where an icon works.
@@ -61,7 +61,7 @@ There is no separate quote strip. The slider's small line shows route, fees and 
 | Pending | "Step n of N" and the step |
 | Done | Fees and time. The chips become a one-line receipt |
 | Failed | The step, "money is safe", tap to retry |
-| No route | The reason. Tap to switch to a supported chain |
+| Not possible | The reason, slider off (for example "Pacifica needs at least $1") |
 
 Tapping the **i** on the slider shows the fee split: execution, app and swap cost. It is not always visible.
 
@@ -70,19 +70,22 @@ Tapping the **i** on the slider shows the fee split: execution, app and swap cos
 ```mermaid
 flowchart LR
   Swap[Swap: asset to asset, same chain] 
-  Move[Move: chain to chain, and app to chain]
+  Move[Move: between your apps and your Solana wallet, any token]
   Send[Send: to an address]
   Receive[Receive: your address and QR]
 ```
 
 - **Swap** uses the existing composer (`WalletActionPanel`, `useSwapController`). It is not a separate Trade Sheet.
-- **Move** pays from one place and receives at another. A place is a chain wallet or an app on that chain. It runs through Relay; we build no bridge. People review and sign.
+- **Move** pays from one place and receives at another. A place is an app that holds cash (Polymarket, Phoenix, Pacifica) or a token in the Solana wallet. A move is up to three steps: withdraw from the app, swap on Solana (Jupiter) if the token changes, deposit into the app. Polymarket moves through its own bridge in one step. No chain is shown to the user. Spec: `docs/specs/wallet-move-flow.md`.
 - **Send** takes an address, a token and an amount, then swipe to send. Launch scope in the mock: Solana USDC only.
 - **Receive** shows one QR card and a Copy button where the slider sits. Nothing is signed, so there is no swipe. A Solana | EVM toggle picks the address.
 
 Swap and Move stay separate. A merged panel was drawn and dropped for now: an app side has no token list, a dial of chains plus apps gets crowded, and same-chain swaps (Jupiter) and cross-chain moves (Relay) have different quotes, fees and errors.
 
-### Move and Relay
+### Move and Relay (superseded 4 Dec 2026)
+
+The notes below are from the first Move design (Solana and Base through Relay). Move no longer uses Relay or Base: see `docs/specs/wallet-move-flow.md`. Kept for history.
+
 
 Relay moves funds to a chain. It does not do an app's own last step.
 
