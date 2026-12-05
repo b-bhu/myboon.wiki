@@ -73,7 +73,7 @@ Copy everything inside the block into a new issue. Every section is required, bu
 
 ## Not in this unit
 <!-- Everything nearby that this issue does NOT do, including every other difference visible in the same mock frame.
-     One line each, with its follow-up issue (#n) or "no follow-up: reason". "none" only if nothing is left. -->
+     One line each, with its follow-up written as "issue #n" (never "(#n)") or "no follow-up: reason". "none" only if nothing is left. -->
 
 ## Must preserve
 <!-- Contracts that must not change: behavior, names (env, exports, routes, storage keys), other screens. -->
@@ -107,6 +107,19 @@ none
 - [ ] Every acceptance item is a yes/no that names the user action (tap, type, error) where there is one.
 - [ ] Open decisions: none.
 ```
+
+## Writing issue numbers (`#N`)
+
+The dispatcher reads `#N` in issue and PR text to decide what is linked, what has shipped and what can start. Some forms make it think an issue has already landed, so it skips that issue (#1048 sat unpicked on Dec 5, 2026 because PR #1052 listed `(#1048)` under *Not in this unit*).
+
+| You mean | Write | Where |
+|---|---|---|
+| This PR finishes the issue | `Closes #N` | PR body, once, for its own issue only |
+| Must merge before this one starts | `Depends on #N` | Issue, under `## Dependencies` |
+| Belongs to an epic | `Part of #N` | Issue Goal |
+| Any other mention (leftovers, related work, history) | `issue #N` | Anywhere |
+
+Never write `(#N)` in parentheses, and never put another issue's `#N` in a PR title. Both can read as "this PR shipped #N". Branches stay `agent/<slug>-N`, with N being the issue the PR closes.
 
 ## Section notes
 
