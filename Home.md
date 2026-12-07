@@ -3,6 +3,7 @@
 - [[Feed]] — Feed home: latest updates, developing stories, calendar
 - [[Wallet]] — Wallet: action panel (swap, move, send, receive), portfolio, app view
 - [[Wallet Connection|Wallet-Connection]] — how a user connects: email or an external Solana wallet, Solana and EVM
+- [[Apps]] — the apps MyBoon connects to; [[Apps: Meteora|Apps-Meteora]] is the first page (draft)
 - [[Decision-Log]]
 - [[Roadmap]]
 - [[Sprint-Process]]
