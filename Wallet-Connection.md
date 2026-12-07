@@ -18,6 +18,16 @@ flowchart TD
 
 Email-first users still get both Solana and EVM wallets at sign-in. An external wallet becomes the main Privy account through Sign-In With Solana. External users never get an embedded Solana wallet.
 
+## What's live (Dec 7, 2026)
+
+Build steps 1 and 2 shipped on Nov 27, 2026: shared disconnect and the post-sign-in crash fix in issue [#947](https://github.com/b-bhu/myboon/issues/947) ([PR #949](https://github.com/b-bhu/myboon/pull/949)), and phone-side Sign-In With Solana in issue [#948](https://github.com/b-bhu/myboon/issues/948) ([PR #950](https://github.com/b-bhu/myboon/pull/950)). On the phone, an external Solana wallet (Phantom or Seeker) is the main Privy account. The helper that attaches an EVM wallet to that same account (`useChainSigner.connect` / `evm.provision()`) is in the code, but the Polymarket screens still open the email-only EVM sheet when there is no signer, so a signed-in wallet user is asked for email again.
+
+Email and Google users still get only the connection sheet's chain. `createOnLogin` is `'off'` for both chains, and `runWalletSetup` provisions that one chain, so the Nov 26 rule that those users get both wallets at sign-in is not live yet. There is no silent backfill on the next app open.
+
+On web, Privy email login shipped in issue [#1036](https://github.com/b-bhu/myboon/issues/1036) ([PR #1037](https://github.com/b-bhu/myboon/pull/1037)). Wallet sign-in is not wired to Privy: `usePrivySiws.web.ts` still returns `authenticate: null`.
+
+[#1073](https://github.com/b-bhu/myboon/issues/1073) covers those three gaps: silent EVM when a signed-in user opens Polymarket, both wallets at email or Google sign-in (and a silent backfill for existing users), and web SIWS. Email backup and the hosted export page stay as later work.
+
 ## Email-first
 
 ```mermaid
@@ -85,8 +95,8 @@ An existing email user who connects a wallet uses `useLinkWithSiws` on the curre
 
 ## Build order
 
-1. Shared disconnect and the post-sign-in crash fix. Today each screen keeps its own disconnected flag (`useWallet.native.ts`, `mwaAccountCleared`). After an external disconnect and an email sign-in, Home can snap back to the old wallet, and reading the address at line 61 (`toBase58`) can throw. The error screen (`ErrorBoundary`) does not log it. The fix: one shared flag, a safe read of the address, and `componentDidCatch` logging.
-2. Sign-In With Solana plus EVM when they open Polymarket. Untested on a device; iOS is not covered.
-3. Optional email backup and the hosted export page.
+1. Shared disconnect and the post-sign-in crash fix. Shipped Nov 27, 2026 in issue [#947](https://github.com/b-bhu/myboon/issues/947) ([PR #949](https://github.com/b-bhu/myboon/pull/949)).
+2. Sign-In With Solana plus EVM when they open Polymarket. Phone-side SIWS shipped Nov 27, 2026 in issue [#948](https://github.com/b-bhu/myboon/issues/948) ([PR #950](https://github.com/b-bhu/myboon/pull/950)). The remaining gaps — Polymarket still opening the email sheet for a signed-in user, both wallets at email or Google sign-in, and web SIWS — are in issue [#1073](https://github.com/b-bhu/myboon/issues/1073). Sign-In With Solana on a device is still untested, and iOS is not covered.
+3. Optional email backup and the hosted export page. Not started.
 
 Round 1 decisions stay (both wallets at email sign-in, silent EVM for existing email users, EVM for external users only on Polymarket, one shared disconnect), except this supersedes "external users get EVM via email or Google" and "export through Privy Home for wallet-login users."

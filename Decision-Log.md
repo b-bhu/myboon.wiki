@@ -2,6 +2,14 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-12-07 — Wallet identity: Polymarket EVM, both email wallets, web SIWS
+
+### D66. Silent EVM for a signed-in wallet user, both wallets at email sign-in, and web SIWS, in one ticket
+- **Chosen:** Bibhu, Dec 7, 2026 ("yes lets do it put it in the sprint 4 and make it agent ready now"). One issue, [#1073](https://github.com/b-bhu/myboon/issues/1073), in Sprint 4 and made agent-ready. Three parts, all in that ticket: (A) a signed-in wallet user (SIWS Privy session) opening Polymarket silently gets an embedded EVM wallet on the same Privy account, with no extra tap and no email sheet — the email sheet opens only when there is no Privy session at all; (B) email or Google sign-in creates both embedded Solana and EVM wallets, and existing email or Google users who have only one wallet silently get the missing one on the next app open, with no screen for it; (C) web wallet sign-in: the browser wallet (for example the Phantom extension) signs one SIWS message through Privy, and that becomes the account, the same as on the phone. `createOnLogin` stays `'off'`; both wallets are provisioned explicitly. External wallet users never get an embedded Solana wallet. Email backup (`useLinkEmail`) and the hosted EVM export page stay out of this ticket.
+- **Why:** Sign-in with an external Solana wallet already creates the Privy account (issue #948, [PR #950](https://github.com/b-bhu/myboon/pull/950)), and `useChainSigner.connect` already knows how to attach EVM on that account. The Polymarket screens still opened the email-only EVM sheet instead, which is what Bibhu hit when testing. Email users getting both wallets at sign-in was already decided on Nov 26 (D56) but never built, because `runWalletSetup` only provisions the sheet's chain. Web SIWS was left as a stub (`authenticate: null`) after web Privy email login landed in issue #1036 / [PR #1037](https://github.com/b-bhu/myboon/pull/1037). One ticket keeps the identity contract in one place.
+- **Rejected:** an extra "Set up Polymarket wallet" tap before EVM provision (it needs no signature and only adds friction); leaving web SIWS or both-wallets-at-email-sign-in for later tickets; showing the email sheet to a signed-in wallet user.
+
+
 ## 2026-12-03 — Internal admin API: move item and merge entities
 
 ### D65. Move-item and merge-entities go to prod together, move-item first; #981's version row goes in out of order
