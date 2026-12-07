@@ -105,7 +105,7 @@ An existing email user who connects a wallet uses `useLinkWithSiws` on the curre
 ## Build order
 
 1. Shared disconnect and the post-sign-in crash fix. Shipped Nov 27, 2026 in issue [#947](https://github.com/b-bhu/myboon/issues/947) ([PR #949](https://github.com/b-bhu/myboon/pull/949)).
-2. Sign-In With Solana plus EVM when they open Polymarket. Phone-side SIWS shipped Nov 27, 2026 in issue [#948](https://github.com/b-bhu/myboon/issues/948) ([PR #950](https://github.com/b-bhu/myboon/pull/950)). The remaining gaps — Polymarket still opening the email sheet for a signed-in user, both wallets at email or Google sign-in, and web SIWS — are in issue [#1073](https://github.com/b-bhu/myboon/issues/1073). Sign-In With Solana on a device is still untested, and iOS is not covered.
-3. Optional email backup and the hosted export page. Not started.
+2. Sign-In With Solana plus EVM when they open Polymarket. Phone-side SIWS shipped Nov 27, 2026 in issue [#948](https://github.com/b-bhu/myboon/issues/948) ([PR #950](https://github.com/b-bhu/myboon/pull/950)). The [#1073](https://github.com/b-bhu/myboon/issues/1073) gaps — silent EVM for a signed-in user, both wallets at email or Google sign-in, and web SIWS — closed in [PR #1074](https://github.com/b-bhu/myboon/pull/1074) on Dec 7, 2026. The remaining signed-out Polymarket gate work is in issue [#1079](https://github.com/b-bhu/myboon/issues/1079). Sign-In With Solana on a device is still untested, and iOS is not covered.
+3. Optional email backup and the hosted export page. Later work. Not started.
 
 Round 1 decisions stay (both wallets at email sign-in, silent EVM for existing email users, EVM for external users only on Polymarket, one shared disconnect), except this supersedes "external users get EVM via email or Google" and "export through Privy Home for wallet-login users."
