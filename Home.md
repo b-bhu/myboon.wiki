@@ -13,3 +13,4 @@
 ## How we build
 - [[Software Factory|Software-Factory]]: how an issue becomes a merged PR (labels, builder, peer reviewer, scoring)
 - [[Agent-ready issue template|Agent-ready-Issue-Template]]: the issue format the factory needs
+- [[Product owner agent (draft)|Product-Owner-Agent]]: an agent that owns a module, never assumes, and questions Bibhu until it understands it
