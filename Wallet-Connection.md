@@ -28,6 +28,8 @@ On web, Privy email login shipped in issue [#1036](https://github.com/b-bhu/mybo
 
 [#1073](https://github.com/b-bhu/myboon/issues/1073) covers those three gaps: silent EVM when a signed-in user opens Polymarket, both wallets at email or Google sign-in (and a silent backfill for existing users), and web SIWS. Email backup and the hosted export page stay as later work.
 
+[#1079](https://github.com/b-bhu/myboon/issues/1079) is the follow-up: a signed-out user who taps Polymarket's Connect wallet (or any other Polymarket gate) gets a Solana wallet option on the sheet alongside email, so the wallet can become their account.
+
 ## Email-first
 
 ```mermaid
