@@ -19,4 +19,4 @@
 - [[Software Factory|Software-Factory]]
 - [[Agent-ready issue template|Agent-ready-Issue-Template]]
 - [[Sprint-Process]]
-- [[Product owner agent (draft)|Product-Owner-Agent]]
+- [[Product owner agent|Product-Owner-Agent]]
