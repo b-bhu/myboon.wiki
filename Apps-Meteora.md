@@ -1,4 +1,4 @@
-﻿# Apps: Meteora
+# Apps: Meteora
 
 > **DRAFT v2, 8 Dec 2026.** Describes what Meteora **will be**. Gaps against today's build are issues, not part of this page. `[Bibhu: date]` means Bibhu decided it. `[proposed]` means a pick for Bibhu to confirm or change. This is seed level: we start here and grow it. Mock (look): `docs/design/meteora.mock.html`, frames named "group > frame".
 
@@ -26,14 +26,14 @@ An LP who wants to see "something moving" that they can earn from. `[Bibhu: 2026
 Files: `features/meteora/MeteoraPoolsScreen.tsx`, `meteora.rows.ts`, route `app/markets/meteora.tsx`; data in `packages/shared/src/meteora/data-api.ts` and `types.ts`. The row is Meteora's own, **not** the shared `features/markets/MarketList.tsx` (it allows only three columns). Mock: Pools > list, list scrolled, top fees segment, window dropdown, filters, loading, empty search, could not load, same pair.
 
 - **Header:** back on the left, nothing in the middle, the **Meteora profile icon** on the right with a count of open positions. No title, no separate list icon. The profile icon opens the Wallet's Meteora view (Screen 4); it is the only entry, and the old Profile screen goes away. `[Bibhu: 2026-12-08]`
-- **Row 1:** the three **segments** on the left (about 8 of 12 columns, short labels): **Earning** (default), **Top fees**, **Favorites** `[proposed]`; then the **window dropdown** (2h by default, with 1h, 4h, 24h) `[proposed]` and the **filter button** with a count of active filters. `[Bibhu: 2026-12-08]`
+- **Row 1:** the three **segments** on the left (about 8 of 12 columns, short labels): **Earning** (default), **Top fees**, **Favorites** `[proposed]`; then the **window dropdown** (24h by default; 1h, 2h and 4h where the API sorts on them) `[Bibhu: 2026-12-08]` and the **filter button** with a count of active filters. `[Bibhu: 2026-12-08]`
   - Earning sorts by fee/TVL in the window. Top fees sorts by fees in the window. Favorites is the LP's starred pools.
 - **Row 2:** search by pair or token, full width. `[Bibhu: 2026-12-08]`
 - **Carousel**, right after the search row, with the table below it. `[Bibhu: 2026-12-08]` It reuses the app's carousel pattern (the Feed's Today carousel): fixed-width cards, an 8px gap, a peek of the next card, snap, and short page bars. It is compact: a 24px title line and cards 72px high, each with two lines (pair and fee tier; then the main number and one small number). A tap on a card opens that pool, like a row. It scrolls away with the list and is not sticky; the controls and the column header stay.
   - **What it shows: "Top fees · 24h", five pools.** `[proposed]` It does not follow the window dropdown, so it never repeats the list, which leads with fee/TVL on a short window. The list shows what is hot now; the carousel shows where the most money was actually paid today, in deep pools. It follows the liquidity filter and the same open rule.
   - **Behaviour:** shown on the Earning segment only. On Top fees and Favorites, and while a search is active or the list could not load, it is hidden, and its space goes to the table. `[proposed]`
 - **Filters live only behind the filter button**, never as loose chips. `[Bibhu: 2026-12-08]` In its sheet: **minimum liquidity** (on by default at $100k, with an **All sizes** choice) so small and young pools are one tap away and carry a "Small" or "New" tag; fee tier and farm-only. `[proposed]`
-- **Column header** names the window ("Fees 2h", "Fee/TVL 2h", "Vol 2h"), because the dropdown hides it. TVL says "now", because it is not windowed. Tapping a header sorts by it.
+- **Column header** names the window ("Fees 24h", "Fee/TVL 24h", "Vol 24h"), because the dropdown hides it. TVL says "now", because it is not windowed. Tapping a header sorts by it.
 - **A row is one pool, built to fit 12 pools on the screen once the carousel has scrolled away (10 with it showing):** `[proposed]`
   - Line 1: pair. Line 2: fee % and bin step, a "New" tag for young pools.
   - Four number columns for the chosen window: **fees, fee/TVL, volume, TVL**. `[Bibhu: 2026-12-07]`
@@ -48,7 +48,7 @@ Files: `features/meteora/MeteoraPoolPhaseTwoScreen.tsx`, route `app/markets/mete
 
 From top to bottom: `[proposed]`
 1. Header: back on the left, the pair and its fee % and bin step, the favourite star and the Meteora profile icon (with the position count) on the right. Then the current price and the window dropdown (the same one as the list).
-2. **The four numbers** for the chosen window ("Fees 2h", "TVL now"), plus base fee and current total fee. A rewards or farm line when the pool has one.
+2. **The four numbers** for the chosen window ("Fees 24h", "TVL now"), plus base fee and current total fee. A rewards or farm line when the pool has one.
 3. **One chart, open by default:** the price over time with the **liquidity distribution** beside it on the same price axis (where other LPs' money sits against the current price), a price marker, and the LP's own range as a band. This is the main picture on the screen. Fee breakdown, token info and in-range share sit behind one "More" control.
 4. The LP's own positions in this pool, each with a tap to manage. A link to the other fee tiers of the pair.
 5. **Create position**, always visible at the bottom, with the cost line above it: "about 0.044 SOL, 0.042 comes back when you close".
@@ -118,7 +118,7 @@ The mock comes before step 2. Without signing nothing can be tested with money.
 ## How we know it works
 
 - With an email wallet, an LP can create, then claim, then close a position on a funded wallet.
-- Earning opens by default on the 2h window. A pool with almost no liquidity does not top it unless the LP chose "All sizes".
+- Earning opens by default on the 24h window. A pool with almost no liquidity does not top it unless the LP chose "All sizes".
 - Every row shows fees, fee/TVL, volume and TVL, with the window named in the column header. Sorting by each works.
 - A pool screen never opens empty, and shows where liquidity sits against the price.
 - If the main button is blocked, a sentence says why and how much is missing.
@@ -133,12 +133,13 @@ The mock comes before step 2. Without signing nothing can be tested with money.
 | Email and Google wallets must do everything | Bibhu | 2026-12-07 |
 | LP mindset; lead with fees, fee/TVL, volume, TVL | Bibhu | 2026-12-07 |
 | This module is seed level; we grow from here | Bibhu | 2026-12-07 |
+| Discovery details: Meteora gets its own list (the shared one is not widened); the API can filter by fee tier and farm; favourites live in local storage on the phone; the carousel is Top fees, 24h, five pools. | Bibhu | 2026-12-08 |
 | Rebuild from the mock: treat today's Meteora as not working and build to this page and the mock, discovery first, then pool detail. Create position, the Wallet view and Manage come after. | Bibhu | 2026-12-08 |
 | Discovery and pool detail do not rely on JSON-RPC. A CoinGecko API integration is wanted later (hackathon) and is held; first build with the current Meteora data. | Bibhu | 2026-12-08 |
 | The mock is `docs/design/meteora.mock.html`, pinned by commit in the issues. Issues: umbrella #1087 and children #1088 to #1098, all `grooming` until Bibhu releases them. | Bibhu | 2026-12-08 |
 | One small money test is approved | Bibhu | 2026-12-07 |
 | Positions live in the Wallet | Bibhu | 2026-11-21 (D53) |
-| Segments Earning / Top fees / Favorites; default window 2h | proposed | |
+| Segments Earning / Top fees / Favorites; default window 24h | Bibhu | 2026-12-08 |
 | Header: back left, nothing in the middle, Meteora profile icon with a position count on the right; row 1 segments + window dropdown + filter button; row 2 search; filters only behind the filter button | Bibhu | 2026-12-08 |
 | The profile icon opens the Wallet's Meteora view; the old Profile screen goes away | Bibhu | 2026-12-08 |
 | Buttons are the app's gold outline; blue is selection only; green and red only up/down and in/out of range; one border colour; no violet | Bibhu | 2026-12-08 |
