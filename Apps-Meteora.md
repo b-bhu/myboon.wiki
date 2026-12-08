@@ -133,6 +133,9 @@ The mock comes before step 2. Without signing nothing can be tested with money.
 | Email and Google wallets must do everything | Bibhu | 2026-12-07 |
 | LP mindset; lead with fees, fee/TVL, volume, TVL | Bibhu | 2026-12-07 |
 | This module is seed level; we grow from here | Bibhu | 2026-12-07 |
+| Rebuild from the mock: treat today's Meteora as not working and build to this page and the mock, discovery first, then pool detail. Create position, the Wallet view and Manage come after. | Bibhu | 2026-12-08 |
+| Discovery and pool detail do not rely on JSON-RPC. A CoinGecko API integration is wanted later (hackathon) and is held; first build with the current Meteora data. | Bibhu | 2026-12-08 |
+| The mock is `docs/design/meteora.mock.html`, pinned by commit in the issues. Issues: umbrella #1087 and children #1088 to #1098, all `grooming` until Bibhu releases them. | Bibhu | 2026-12-08 |
 | One small money test is approved | Bibhu | 2026-12-07 |
 | Positions live in the Wallet | Bibhu | 2026-11-21 (D53) |
 | Segments Earning / Top fees / Favorites; default window 2h | proposed | |
