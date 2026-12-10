@@ -12,8 +12,7 @@
 - [[Product-Improvement-Plan]] — design reviews and proposed changes, one section per screen
 
 ## Test cases
-- [[Wallet test cases|Wallet-Test-Cases]]: end-to-end user view of swap, send, receive and portfolio, with screenshots and results
-- [[Wallet Move test cases|Wallet-Move-Test-Cases]]: every move route and its negative scenarios
+- [[Wallet module test cases|Wallet-Module-Test-Cases]]: one page for the Wallet module in two parts (action panel, portfolio), with Move cases, screenshots and results
 
 ## How we build
 - [[Software Factory|Software-Factory]]: how an issue becomes a merged PR (labels, builder, peer reviewer, scoring)

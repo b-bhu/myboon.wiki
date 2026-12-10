@@ -4,7 +4,7 @@ The Wallet is where people see and move their money in MyBoon. It does everythin
 
 Design (locked Nov 21, 2026): [wallet.html](https://github.com/b-bhu/myboon/blob/37e0a5187cbc8510610a9e437ac4dbf4555885f7/docs/design/wallet.html), branch `chore/wallet-one-screen-prd`, commit `37e0a51`. It is a clickable mock with fake data. To see it, check out the branch and open the file in a browser; add `?proto` for the clickable phone.
 
-Test cases: [[Wallet test cases|Wallet-Test-Cases]] (end to end, with screenshots) and [[Wallet Move test cases|Wallet-Move-Test-Cases]]. Wallet connection has its own page: [[Wallet Connection|Wallet-Connection]].
+Test cases: [[Wallet module test cases|Wallet-Module-Test-Cases]] (action panel and portfolio, with screenshots). Wallet connection has its own page: [[Wallet Connection|Wallet-Connection]].
 
 ```mermaid
 mindmap
