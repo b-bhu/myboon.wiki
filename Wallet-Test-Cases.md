@@ -335,7 +335,27 @@ The Status columns above are the plan; this section is what happened. No money m
 | F5c, F9, F12 to F16, H4 | F9 leaves the app and would change the owner's screen history; the others need funded apps, Move, or a system font change |
 | B16 to B19, C18 to C27, D10, G4 to G7, A11, A12, H1 | Real money: Bibhu swipes (checklist below) |
 
+### Device run: swaps (owner swiped, screen recorded, 2026-12-10)
+
+The owner swiped three swaps while the emulator screen was recorded. The agent did not swipe; it read the recording frame by frame. This covers rows B16 to B18 (the Send rows C18 to C27 are still open).
+
+| Swipe | What happened | Times from the recording |
+|---|---|---|
+| 1. 0.1 USDC to SOL, Auto slippage | Completed. Receipt "DONE · < $0.01 FEES · TOOK 4S" and "+0.001685 SOL received" | Drag about 0.75 s; "Step 1 of 3 Preparing…" about 1.25 s; "Step 2 of 3 Confirming" about 1.25 s; "Step 3 of 3 Swapping…" about 1.75 s; receipt at +4.5 s. The SOL balance card changed from 0.2146 to 0.2163 only 6.5 s after the receipt |
+| 2. 1 USDC to SOL, Auto slippage | **Failed** about 1 s into "Preparing" with a red "PRICE CHANGED. Tap to see the new price." The new quote was slightly better (minimum received 0.0168 vs 0.01676 SOL), yet it blocked. The owner had to tap and swipe again | About 1 s from the swipe to the error |
+| 3. 1 USDC to SOL, 0.5% slippage | Completed. Receipt "TOOK 5S", "+0.01684 SOL received" | Preparing about 1.5 s; Confirming about 1 s; Swapping about 2 s. At 4 s after the receipt the cards still showed USDC 3.1795 and SOL 0.2163; they showed 2.1795 and 0.2331 by about 9.5 s |
+
+New findings from this run:
+
+| # | Finding | Severity |
+|---|---|---|
+| R9 | The Swap cards, Spot list and Portfolio total stay at the old balances for 4 to 9.5 s after the receipt shows. After a confirmed swap the app re-reads balances every 3 s (`SWAP_BALANCE_POLL_MS` in `useSwapController.ts`) until the received token rises | Medium (feels late) |
+| R10 | On Auto slippage the swap is often blocked with "Price changed". Auto takes the provider's tolerance (about 0.24% to 0.48% on the quotes seen); the app refuses to sign when the simulated output is below that minimum (`swap-transaction-validation.ts`, `SIMULATED_OUTPUT_BELOW_MINIMUM`). The expiry check and the new-quote check show the same message. At a fixed 0.5% it passed | Medium (decision) |
+
+R9 is covered by issue #1161 (decide swap success from the chain and update balances from the confirmed transaction). R10 has no issue yet: the proposal is to floor Auto at 0.5%, retry once silently, and give the expiry case its own message.
 ### Device checklist for Bibhu (real money)
+
+Steps 1 and 2 were done by the owner on 2026-12-10 (see the swap run above). Steps 3 to 6 are still open.
 
 Do these in order. After each one, wait 20 seconds, pull to refresh, and send me the screens; I will check every number.
 
