@@ -11,6 +11,10 @@
 - [[Wallet Connection|Wallet-Connection]]
 - [[Product-Improvement-Plan]]
 
+**Test cases**
+- [[Wallet test cases|Wallet-Test-Cases]]
+- [[Wallet Move test cases|Wallet-Move-Test-Cases]]
+
 **Apps**
 - [[Apps]]
 - [[Apps: Meteora|Apps-Meteora]]

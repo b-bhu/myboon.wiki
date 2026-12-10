@@ -11,6 +11,10 @@
 - [[Why MyBoon exists|Why-MyBoon-exists]] — the founder story behind MyBoon
 - [[Product-Improvement-Plan]] — design reviews and proposed changes, one section per screen
 
+## Test cases
+- [[Wallet test cases|Wallet-Test-Cases]]: end-to-end user view of swap, send, receive and portfolio, with screenshots and results
+- [[Wallet Move test cases|Wallet-Move-Test-Cases]]: every move route and its negative scenarios
+
 ## How we build
 - [[Software Factory|Software-Factory]]: how an issue becomes a merged PR (labels, builder, peer reviewer, scoring)
 - [[Agent-ready issue template|Agent-ready-Issue-Template]]: the issue format the factory needs
