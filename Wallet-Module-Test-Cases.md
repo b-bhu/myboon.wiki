@@ -9,7 +9,7 @@ Scope: the whole Wallet as a person uses it: the four modes, the Portfolio, the 
 ## How to read this
 
 - **Run**: `Emulator` (the agent drives the app with adb, **no money moves**), `Device` (a real signature moves real money: Bibhu swipes, the agent verifies the screens and numbers afterwards), `Unit` (covered in CI), `Skip` (not safe or not possible here; the reason is in the row).
-- **Status**: `Not run`, `Pass`, `Fail` (a bug), `Blocked`, `Confirm` (the expected answer is a question for the owner).
+- **Status** is what happened in the 2026-12-10 run: `Pass`, `Fail` (a bug, with its finding R-number), `Partial` (only part of the row was checked), `Blocked` (could not be judged on the emulator), `Not run` (not reached this time; see "Not run" in the Results), `Skip` (needs a state or a power the agent does not have), `Unit (CI)` (covered by a unit test, not run by hand), `Waiting for owner` (needs a real signature, so Bibhu swipes), `Confirm` (the expected answer is a question for the owner). Move cases (section 1.3) keep the status they had on 2026-12-07.
 
 ## Test wallet and rules of this run
 
@@ -47,18 +47,18 @@ The four modes under the gold header: Swap, Move, Send, Receive. One panel, one 
 
 | ID | Steps | Expected | Run | Status |
 |---|---|---|---|---|
-| SH-1 | Open the Wallet tab | Mode switch reads Swap, Move, Send, Receive; Swap selected | Emulator | Not run |
-| SH-2 | Tap each mode and compare the body | Same body height in all four; the Portfolio below does not jump | Emulator | Not run |
-| SH-3 | Type 0.01 in Swap, switch to Send, back to Swap | Swap keeps its pair and amount | Emulator | Not run |
-| SH-4 | Switch mode away from Send (address typed) and back | Send starts empty, no stale receipt (a mode switch unmounts it) | Emulator | Not run |
-| SH-5 | Switch mode away from Receive on EVM and back | Receive opens on Solana | Emulator | Not run |
-| SH-6 | Switch tab Wallet → Feed → Wallet (Feed, Apps and Wallet are hidden, not unmounted) | Mode stays as left; the panel keeps its own state (Send address, amount and receipt; Receive EVM tab; Swap form); sheet at rest; keyboard closed. Also Receive EVM → Feed → Wallet: still on EVM | Emulator | Not run |
-| SH-7 | Look at the header; tap the bell; tap the avatar | Wordmark, bell and avatar; the bell opens a sheet "Notifications are not available yet." and closes; the avatar opens the account sheet and closes | Emulator | Not run |
-| SH-8 | Tap Move (view only, enter nothing) | Opens the Move body at the same height; no "Coming soon" tile | Emulator | Not run |
-| SH-9 | Open the amount keyboard in Swap, then in Send, then the address keyboard in Send | The slider and strip stay visible above the keyboard (the wiki says keyboards up to about 316px; Send and Receive get no lift refs in `HomeWalletOverview.tsx`, so Send is likely to Fail) | Emulator | Confirm |
-| SH-10 | Drag the Portfolio sheet up and down (no slider ready) | Follows the finger, header stays, the panel is covered when raised, returns to rest | Emulator | Not run |
-| SH-11 | Tap a mode while a swap or send is pending | The mode switch is locked until it ends | Device | Not run |
-| SH-12 | Drag the Portfolio sheet while a swap or send is pending | The sheet cannot be dragged (scrolling is off while busy) | Device | Not run |
+| SH-1 | Open the Wallet tab | Mode switch reads Swap, Move, Send, Receive; Swap selected | Emulator | Pass |
+| SH-2 | Tap each mode and compare the body | Same body height in all four; the Portfolio below does not jump | Emulator | Pass |
+| SH-3 | Type 0.01 in Swap, switch to Send, back to Swap | Swap keeps its pair and amount | Emulator | Pass |
+| SH-4 | Switch mode away from Send (address typed) and back | Send starts empty, no stale receipt (a mode switch unmounts it) | Emulator | Pass |
+| SH-5 | Switch mode away from Receive on EVM and back | Receive opens on Solana | Emulator | Pass |
+| SH-6 | Switch tab Wallet → Feed → Wallet (Feed, Apps and Wallet are hidden, not unmounted) | Mode stays as left; the panel keeps its own state (Send address, amount and receipt; Receive EVM tab; Swap form); sheet at rest; keyboard closed. Also Receive EVM → Feed → Wallet: still on EVM | Emulator | Pass |
+| SH-7 | Look at the header; tap the bell; tap the avatar | Wordmark, bell and avatar; the bell opens a sheet "Notifications are not available yet." and closes; the avatar opens the account sheet and closes | Emulator | Pass |
+| SH-8 | Tap Move (view only, enter nothing) | Opens the Move body at the same height; no "Coming soon" tile | Emulator | Pass |
+| SH-9 | Open the amount keyboard in Swap, then in Send, then the address keyboard in Send | The slider and strip stay visible above the keyboard (the wiki says keyboards up to about 316px; Send and Receive get no lift refs in `HomeWalletOverview.tsx`, so Send is likely to Fail) | Emulator | Blocked (floating keyboard) |
+| SH-10 | Drag the Portfolio sheet up and down (no slider ready) | Follows the finger, header stays, the panel is covered when raised, returns to rest | Emulator | Pass |
+| SH-11 | Tap a mode while a swap or send is pending | The mode switch is locked until it ends | Device | Waiting for owner |
+| SH-12 | Drag the Portfolio sheet while a swap or send is pending | The sheet cannot be dragged (scrolling is off while busy) | Device | Waiting for owner |
 
 
 **Screens**
@@ -71,34 +71,34 @@ The four modes under the gold header: Swap, Move, Send, Receive. One panel, one 
 
 | ID | Steps | Expected | Run | Status |
 |---|---|---|---|---|
-| SWAP-1 | Pair is SOL → USDC (flip back if not). Open Swap | Each card shows its own balance (SOL 0.1978, USDC 7.2795 at the start); slider off | Emulator | Not run |
-| SWAP-2 | Enter 0.01 SOL | A quote loads: receive amount, Rate, Slippage (Auto), Min received; slider on | Emulator | Not run |
-| SWAP-3 | Compare the quote | Receive is about 0.01 times the SOL price in the Spot list; the Rate, Slippage and Min received row agrees with the two amounts | Emulator | Not run |
-| SWAP-4 | Empty or 0 amount | Slider off, "Enter an amount" | Emulator | Not run |
-| SWAP-5 | Tap Max on the Pay card (SOL) | Fills the balance minus the 0.005 SOL fee reserve. Swap has only Max (no 25/50/75 chips: those are Send and Move). Max is hidden when the balance is 0 | Emulator | Not run |
-| SWAP-6 | Flip, then Max on USDC | Fills 7.2795 (the whole USDC balance) | Emulator | Not run |
-| SWAP-7 | Enter 0.2 SOL (more than the balance) | Status line "Not enough SOL"; no quote crash | Emulator | Not run |
-| SWAP-8 | Tap flip with 0.01 typed | The typed number stays as the new Pay amount (0.01 USDC); balances follow their tokens; a new quote loads | Emulator | Not run |
-| SWAP-9 | Open the Pay token picker; search USDC and SOL; select one | Held tokens first; search finds both; selecting updates icon, balance and quote | Emulator | Not run |
-| SWAP-9b | Open the Receive-side picker; search for a name with no match | An empty list, no crash (a picker error row with Retry shows only when the network fails: see RES-8) | Emulator | Not run |
-| SWAP-10 | Choose USDC as Pay while Receive is USDC | The sides swap (Receive becomes SOL); the typed amount is kept; never a same-token quote | Emulator | Not run |
-| SWAP-11 | Type `1,5`; `.5`; `1.2.3`; `007` | 1.5; 0.5; 1.2; 7 | Emulator | Not run |
-| SWAP-12 | Type more decimals than the token has | Extra digits are ignored | Emulator | Not run |
-| SWAP-13 | Open Slippage, pick another preset | Min received changes; the choice shows on the row | Emulator | Not run |
-| SWAP-13b | Custom slippage 60 | "Slippage must be between 0% and 50%"; slider off | Emulator | Not run |
-| SWAP-13c | An extreme but valid slippage | "Confirm slippage in settings"; the sheet asks to type CONFIRM before it is accepted | Emulator | Confirm |
-| SWAP-14 | Change the amount while a quote loads | The last amount wins; no old quote flashes | Emulator | Not run |
-| SWAP-14b | Leave a quote on screen for 25 seconds | It refreshes about every 10 s with no flicker; the slider stays on | Emulator | Not run |
-| SWAP-15 | Amount 0.000001 SOL | Facts line "No route for 0.000001 SOL. Try a smaller amount."; slider small "No route", big "Try a different amount" (the copy asks for a smaller amount in one place and a different amount in the other: log for the owner) | Emulator | Confirm |
-| SWAP-16 | (Bibhu) Swap 1 USDC → SOL: swipe | Slider walks "Step 1 of 3 Preparing…", "Step 2 of 3 Confirming", "Step 3 of 3 Swapping…"; cards and mode switch locked; then green "+N SOL received", small line "Done · $… fees · took Ns", and the facts row becomes "Receipt: sent 1 USDC · got N SOL" | Device | Not run |
-| SWAP-17 | After SWAP-16 (wait 20 s, pull to refresh) | USDC is 1 lower and SOL up by about the quote on the Swap cards, the Spot list and the Portfolio total (G rows). The receive card may say "Balance is still updating. Pull down to refresh." for a moment (expected, not a bug) | Device | Not run |
-| SWAP-18 | (Bibhu) Swap a small amount of SOL → USDC | Same states; balances move the other way; at least 0.005 SOL stays | Device | Not run |
-| SWAP-19 | (Bibhu, only if a signature prompt ever shows) cancel the signature | Back to ready, nothing spent. The embedded Privy wallet signs silently, so this may never be reachable: mark Unit if no prompt appears | Device | Confirm |
+| SWAP-1 | Pair is SOL → USDC (flip back if not). Open Swap | Each card shows its own balance (SOL 0.1978, USDC 7.2795 at the start); slider off | Emulator | Pass |
+| SWAP-2 | Enter 0.01 SOL | A quote loads: receive amount, Rate, Slippage (Auto), Min received; slider on | Emulator | Pass |
+| SWAP-3 | Compare the quote | Receive is about 0.01 times the SOL price in the Spot list; the Rate, Slippage and Min received row agrees with the two amounts | Emulator | Pass |
+| SWAP-4 | Empty or 0 amount | Slider off, "Enter an amount" | Emulator | Pass |
+| SWAP-5 | Tap Max on the Pay card (SOL) | Fills the balance minus the 0.005 SOL fee reserve. Swap has only Max (no 25/50/75 chips: those are Send and Move). Max is hidden when the balance is 0 | Emulator | Pass |
+| SWAP-6 | Flip, then Max on USDC | Fills 7.2795 (the whole USDC balance) | Emulator | Pass |
+| SWAP-7 | Enter 0.2 SOL (more than the balance) | Status line "Not enough SOL"; no quote crash | Emulator | Pass |
+| SWAP-8 | Tap flip with 0.01 typed | The typed number stays as the new Pay amount (0.01 USDC); balances follow their tokens; a new quote loads | Emulator | Pass |
+| SWAP-9 | Open the Pay token picker; search USDC and SOL; select one | Held tokens first; search finds both; selecting updates icon, balance and quote | Emulator | Pass |
+| SWAP-9b | Open the Receive-side picker; search for a name with no match | An empty list, no crash (a picker error row with Retry shows only when the network fails: see RES-8) | Emulator | Pass |
+| SWAP-10 | Choose USDC as Pay while Receive is USDC | The sides swap (Receive becomes SOL); the typed amount is kept; never a same-token quote | Emulator | Pass |
+| SWAP-11 | Type `1,5`; `.5`; `1.2.3`; `007` | 1.5; 0.5; 1.2; 7 | Emulator | Pass |
+| SWAP-12 | Type more decimals than the token has | Extra digits are ignored | Emulator | Pass |
+| SWAP-13 | Open Slippage, pick another preset | Min received changes; the choice shows on the row | Emulator | Pass |
+| SWAP-13b | Custom slippage 60 | "Slippage must be between 0% and 50%"; slider off | Emulator | Pass |
+| SWAP-13c | An extreme but valid slippage | "Confirm slippage in settings"; the sheet asks to type CONFIRM before it is accepted | Emulator | Not run |
+| SWAP-14 | Change the amount while a quote loads | The last amount wins; no old quote flashes | Emulator | Pass |
+| SWAP-14b | Leave a quote on screen for 25 seconds | It refreshes about every 10 s with no flicker; the slider stays on | Emulator | Pass |
+| SWAP-15 | Amount 0.000001 SOL | Facts line "No route for 0.000001 SOL. Try a smaller amount."; slider small "No route", big "Try a different amount" (the copy asks for a smaller amount in one place and a different amount in the other: log for the owner) | Emulator | Fail (R2, decision) |
+| SWAP-16 | (Bibhu) Swap 1 USDC → SOL: swipe | Slider walks "Step 1 of 3 Preparing…", "Step 2 of 3 Confirming", "Step 3 of 3 Swapping…"; cards and mode switch locked; then green "+N SOL received", small line "Done · $… fees · took Ns", and the facts row becomes "Receipt: sent 1 USDC · got N SOL" | Device | Pass (owner swipe, recorded) |
+| SWAP-17 | After SWAP-16 (wait 20 s, pull to refresh) | USDC is 1 lower and SOL up by about the quote on the Swap cards, the Spot list and the Portfolio total (G rows). The receive card may say "Balance is still updating. Pull down to refresh." for a moment (expected, not a bug) | Device | Fail (R9, balances late) |
+| SWAP-18 | (Bibhu) Swap a small amount of SOL → USDC | Same states; balances move the other way; at least 0.005 SOL stays | Device | Waiting for owner |
+| SWAP-19 | (Bibhu, only if a signature prompt ever shows) cancel the signature | Back to ready, nothing spent. The embedded Privy wallet signs silently, so this may never be reachable: mark Unit if no prompt appears | Device | Not run |
 | SWAP-20 | Quote fails (network off) | The slider says the quote could not load and offers a retry | Emulator | Not run |
-| SWAP-21 | Enter 0.195 SOL (balance 0.1978) | Slider off, "Keep 0.005 SOL for fees" | Emulator | Not run |
-| SWAP-21b | Swipe-time failure for fees | "Add a little SOL for network fees." | Unit | Not run |
-| SWAP-22 | Price moves between quote and swipe | "Price changed. Tap to see the new price." | Unit | Not run |
-| SWAP-23 | Leave Swap with an unsent amount and return (mode switch) | Form kept (see SH-3) | Emulator | Not run |
+| SWAP-21 | Enter 0.195 SOL (balance 0.1978) | Slider off, "Keep 0.005 SOL for fees" | Emulator | Pass |
+| SWAP-21b | Swipe-time failure for fees | "Add a little SOL for network fees." | Unit | Unit (CI) |
+| SWAP-22 | Price moves between quote and swipe | "Price changed. Tap to see the new price." | Unit | Unit (CI), seen live (R10) |
+| SWAP-23 | Leave Swap with an unsent amount and return (mode switch) | Form kept (see SH-3) | Emulator | Pass |
 
 
 **Screens**
@@ -338,36 +338,36 @@ All Emulator rows use the wallet's own address as recipient. First copy it: Rece
 
 | ID | Steps | Expected | Run | Status |
 |---|---|---|---|---|
-| SEND-1 | Open Send | Same dark panel as Swap; YOU SEND; USDC icon and name in the pill; "Bal 7.27 · Max"; bottom line "Solana" and "≈ $0.00" | Emulator | Not run |
-| SEND-2 | Compare Bal with the Swap USDC card | Same balance in different formats (Bal 7.27, Swap 7.2795) | Emulator | Not run |
-| SEND-3 | Tap 50% | Amount is half of 7.2795 (3.63975), not half of the dollar value; the chip shows the gold ring. Same for 25% and 75% | Emulator | Not run |
-| SEND-4 | Tap Max (chip), then Max (header) | Both fill 7.2795, not 7.278798 (issue #1120 regression) | Emulator | Not run |
-| SEND-5 | Type an amount | "≈ $" line follows it to cents | Emulator | Not run |
-| SEND-6 | Type letters, a second point, 7 decimals, `1,5`, `.5`, `1.2.3`, `007` | Letters ignored; 6 decimals at most; 1.5; 0.5; 1.2; 7 | Emulator | Not run |
-| SEND-7 | Amount 0 or "." | Slider off, "Enter an address and amount" | Emulator | Not run |
-| SEND-8 | Own address valid, amount above the balance | Amount turns the error colour; slider off, "Not enough USDC" | Emulator | Not run |
-| SEND-9 | Own address valid, amount = Max | Slider on (**do not swipe**) | Emulator | Not run |
-| SEND-9b | After SEND-9 clear the address | Slider off | Emulator | Not run |
-| SEND-10 | Type the address; check the card | Edge tinted; "Valid Solana address" with a check; slider reads "{amount} USDC to {first 4}…{last 4}" | Emulator | Not run |
+| SEND-1 | Open Send | Same dark panel as Swap; YOU SEND; USDC icon and name in the pill; "Bal 7.27 · Max"; bottom line "Solana" and "≈ $0.00" | Emulator | Pass |
+| SEND-2 | Compare Bal with the Swap USDC card | Same balance in different formats (Bal 7.27, Swap 7.2795) | Emulator | Pass |
+| SEND-3 | Tap 50% | Amount is half of 7.2795 (3.63975), not half of the dollar value; the chip shows the gold ring. Same for 25% and 75% | Emulator | Pass |
+| SEND-4 | Tap Max (chip), then Max (header) | Both fill 7.2795, not 7.278798 (issue #1120 regression) | Emulator | Pass |
+| SEND-5 | Type an amount | "≈ $" line follows it to cents | Emulator | Pass |
+| SEND-6 | Type letters, a second point, 7 decimals, `1,5`, `.5`, `1.2.3`, `007` | Letters ignored; 6 decimals at most; 1.5; 0.5; 1.2; 7 | Emulator | Pass |
+| SEND-7 | Amount 0 or "." | Slider off, "Enter an address and amount" | Emulator | Pass |
+| SEND-8 | Own address valid, amount above the balance | Amount turns the error colour; slider off, "Not enough USDC" | Emulator | Pass |
+| SEND-9 | Own address valid, amount = Max | Slider on (**do not swipe**) | Emulator | Pass |
+| SEND-9b | After SEND-9 clear the address | Slider off | Emulator | Pass |
+| SEND-10 | Type the address; check the card | Edge tinted; "Valid Solana address" with a check; slider reads "{amount} USDC to {first 4}…{last 4}" | Emulator | Pass |
 | SEND-10b | Amount with 6 decimals, long balance | Each strip line stays on one line (ellipsis) | Emulator | Not run |
-| SEND-11 | Add a trailing space to a valid address | Still valid; the field holds the trimmed text | Emulator | Not run |
-| SEND-12 | Address of 31 and of 45 characters, and with `0`, `O`, `I`, `l` | "This is not a Solana address."; slider off | Emulator | Not run |
-| SEND-13 | 32 valid letters that are not a 32-byte key (`z` x32) | Same error | Emulator | Not run |
-| SEND-14 | Tap Paste with the own address copied from Receive | Fills; valid | Emulator | Not run |
-| SEND-14b | Paste with an empty clipboard; with non-address text | Nothing changes; the text shows "This is not a Solana address." | Emulator | Not run |
-| SEND-15 | Idle strip | "Network fee ~$0.001 · arrives in ~1 sec" and "Solana only · tokens you hold · no address book" | Emulator | Not run |
-| SEND-16 | Type an amount first, then the owner's recipient address (do not swipe; clear it afterwards) | If the recipient has no USDC account, the second strip line becomes "Includes ~0.002 SOL to create their USDC account" before the swipe | Emulator | Confirm |
-| SEND-17 | Keyboard open on the amount, then on the address | Slider and strip stay visible (see SH-9) | Emulator | Confirm |
-| SEND-18 | (Bibhu) Send 0.10 USDC to the owner's address: swipe | Pending: cards, chips and Paste locked; strip "Sending 0.1 USDC to 7iNJ…Vo9C" and "Confirming on Solana · about 1 sec"; slider "Step 1 of 1" and "Sending..."; mode switch locked | Device | Not run |
-| SEND-19 | After SEND-18 confirms | Slider green "Sent · 0.1 USDC" with "Done · ~$0.001 fees · took Ns"; strip "Receipt: sent 0.1 USDC to 7iNJ…Vo9C" (plus the rent line when applied); Bal at once equals the old balance minus 0.10 | Device | Not run |
-| SEND-20 | 20 seconds later, pull to refresh | Bal unchanged (balance minus 0.10); Portfolio, Spot list and the Swap USDC card show the same new balance | Device | Not run |
-| SEND-21 | After SEND-19 retype the amount (delete, enter 0.1) | The receipt clears; the slider is ready again (it is not swipeable while "done") | Device | Not run |
-| SEND-22 | Then send 0.10 again | Bal drops again from the local figure; it never jumps back up | Device | Not run |
-| SEND-23 | Signature cancelled | Back to ready, amount and address kept, no failed text (likely unreachable on the embedded wallet: see SWAP-19) | Device | Confirm |
-| SEND-24 | A send that fails before the network | Strip "Send failed. Solana did not confirm it. Your 0.1 USDC is still in your wallet."; slider "Send failed · money is safe" and "Slide to retry"; a retry sends once | Device | Not run |
-| SEND-25 | A send whose result is unknown | Slider "Step 1 of 1 · checking", "Tap to check again"; strip "Checking your send. It may still arrive."; never resent while unresolved | Unit | Not run |
-| SEND-26 | Recipient balance | On a block explorer the recipient's USDC rose by 0.10 | Device | Not run |
-| SEND-27 | After SEND-19, check the Paste, chips and Max while pending (during SEND-18) | All locked | Device | Not run |
+| SEND-11 | Add a trailing space to a valid address | Still valid; the field holds the trimmed text | Emulator | Pass |
+| SEND-12 | Address of 31 and of 45 characters, and with `0`, `O`, `I`, `l` | "This is not a Solana address."; slider off | Emulator | Pass |
+| SEND-13 | 32 valid letters that are not a 32-byte key (`z` x32) | Same error | Emulator | Pass |
+| SEND-14 | Tap Paste with the own address copied from Receive | Fills; valid | Emulator | Pass |
+| SEND-14b | Paste with an empty clipboard; with non-address text | Nothing changes; the text shows "This is not a Solana address." | Emulator | Pass |
+| SEND-15 | Idle strip | "Network fee ~$0.001 · arrives in ~1 sec" and "Solana only · tokens you hold · no address book" | Emulator | Pass |
+| SEND-16 | Type an amount first, then the owner's recipient address (do not swipe; clear it afterwards) | If the recipient has no USDC account, the second strip line becomes "Includes ~0.002 SOL to create their USDC account" before the swipe | Emulator | Pass |
+| SEND-17 | Keyboard open on the amount, then on the address | Slider and strip stay visible (see SH-9) | Emulator | Blocked (floating keyboard) |
+| SEND-18 | (Bibhu) Send 0.10 USDC to the owner's address: swipe | Pending: cards, chips and Paste locked; strip "Sending 0.1 USDC to 7iNJ…Vo9C" and "Confirming on Solana · about 1 sec"; slider "Step 1 of 1" and "Sending..."; mode switch locked | Device | Waiting for owner |
+| SEND-19 | After SEND-18 confirms | Slider green "Sent · 0.1 USDC" with "Done · ~$0.001 fees · took Ns"; strip "Receipt: sent 0.1 USDC to 7iNJ…Vo9C" (plus the rent line when applied); Bal at once equals the old balance minus 0.10 | Device | Waiting for owner |
+| SEND-20 | 20 seconds later, pull to refresh | Bal unchanged (balance minus 0.10); Portfolio, Spot list and the Swap USDC card show the same new balance | Device | Waiting for owner |
+| SEND-21 | After SEND-19 retype the amount (delete, enter 0.1) | The receipt clears; the slider is ready again (it is not swipeable while "done") | Device | Waiting for owner |
+| SEND-22 | Then send 0.10 again | Bal drops again from the local figure; it never jumps back up | Device | Waiting for owner |
+| SEND-23 | Signature cancelled | Back to ready, amount and address kept, no failed text (likely unreachable on the embedded wallet: see SWAP-19) | Device | Waiting for owner |
+| SEND-24 | A send that fails before the network | Strip "Send failed. Solana did not confirm it. Your 0.1 USDC is still in your wallet."; slider "Send failed · money is safe" and "Slide to retry"; a retry sends once | Device | Waiting for owner |
+| SEND-25 | A send whose result is unknown | Slider "Step 1 of 1 · checking", "Tap to check again"; strip "Checking your send. It may still arrive."; never resent while unresolved | Unit | Unit (CI) |
+| SEND-26 | Recipient balance | On a block explorer the recipient's USDC rose by 0.10 | Device | Waiting for owner |
+| SEND-27 | After SEND-19, check the Paste, chips and Max while pending (during SEND-18) | All locked | Device | Waiting for owner |
 | SEND-28 | Network off, then open Send | "Bal" disappears, chips off; with an address and amount typed the slider reads "Balance unavailable" | Emulator | Not run |
 
 
@@ -387,18 +387,18 @@ Use the visible Receive "Copy" button only (the wallet card also has a copy icon
 
 | ID | Steps | Expected | Run | Status |
 |---|---|---|---|---|
-| RECV-1 | Open Receive | Dark panel like the other modes; Solana tab; QR; full address; "Works on" with the Solana mark; strip "Solana address · SOL and SPL tokens" and "Send only Solana tokens to this address"; **Copy Solana address button visible** (gold outline on dark) | Emulator | Not run |
-| RECV-2 | Compare with the Solana card under the Portfolio (`6uFL…1p3g`) | Start and end of the address match | Emulator | Not run |
-| RECV-3 | Tap Copy | "Address copied" for about 1.5 s; clipboard holds the address (confirmed by Send's Paste, SEND-14) | Emulator | Not run |
+| RECV-1 | Open Receive | Dark panel like the other modes; Solana tab; QR; full address; "Works on" with the Solana mark; strip "Solana address · SOL and SPL tokens" and "Send only Solana tokens to this address"; **Copy Solana address button visible** (gold outline on dark) | Emulator | Pass |
+| RECV-2 | Compare with the Solana card under the Portfolio (`6uFL…1p3g`) | Start and end of the address match | Emulator | Pass |
+| RECV-3 | Tap Copy | "Address copied" for about 1.5 s; clipboard holds the address (confirmed by Send's Paste, SEND-14) | Emulator | Pass |
 | RECV-3b | Tap Copy twice quickly | The label returns once | Emulator | Not run |
-| RECV-4 | Tap EVM | 0x address; six chain marks (Base, Ethereum, Arbitrum, Polygon, Optimism, BNB); strip "One address for all EVM chains" and "Send only EVM tokens to this address"; button "Copy EVM address" (the Portfolio calls the same wallet "Polygon") | Emulator | Not run |
-| RECV-4b | Tap Copy on EVM | "Address copied"; the clipboard holds the 0x address | Emulator | Not run |
-| RECV-5 | Compare with the Polygon card (`0xDd79…1E40`) | Matches | Emulator | Not run |
-| RECV-6 | Decode the QR from a screenshot (needs a QR decoder on the host) | The raw address string, not a payment link | Emulator | Confirm |
+| RECV-4 | Tap EVM | 0x address; six chain marks (Base, Ethereum, Arbitrum, Polygon, Optimism, BNB); strip "One address for all EVM chains" and "Send only EVM tokens to this address"; button "Copy EVM address" (the Portfolio calls the same wallet "Polygon") | Emulator | Pass |
+| RECV-4b | Tap Copy on EVM | "Address copied"; the clipboard holds the 0x address | Emulator | Pass |
+| RECV-5 | Compare with the Polygon card (`0xDd79…1E40`) | Matches | Emulator | Pass |
+| RECV-6 | Decode the QR from a screenshot (needs a QR decoder on the host) | The raw address string, not a payment link | Emulator | Not run |
 | RECV-7 | Long-press the address text | Text can be selected | Emulator | Not run |
-| RECV-8 | Compare the body height with Swap; toggle Solana and EVM several times | Same height, no layout jump | Emulator | Not run |
-| RECV-9 | A chain not connected, or an EVM wallet not set up | Note and Connect button inside the card | Skip: needs a wallet in that state | Not run |
-| RECV-10 | (Bibhu) Receive USDC from elsewhere | Balance rises on every surface after a refresh | Device | Not run |
+| RECV-8 | Compare the body height with Swap; toggle Solana and EVM several times | Same height, no layout jump | Emulator | Pass |
+| RECV-9 | A chain not connected, or an EVM wallet not set up | Note and Connect button inside the card | Skip: needs a wallet in that state | Skip |
+| RECV-10 | (Bibhu) Receive USDC from elsewhere | Balance rises on every surface after a refresh | Device | Waiting for owner |
 
 
 **Screens**
@@ -415,28 +415,28 @@ The sheet that slides up from the bottom, and the app views it opens. See [[Wall
 
 | ID | Steps | Expected | Run | Status |
 |---|---|---|---|---|
-| PORT-1 | Read the header | "Total balance · N apps", the total, the allocation bar | Emulator | Not run |
-| PORT-2 | Compare the totals | Portfolio total = Spot total + the apps (dust included) + Polymarket; the Solana card = Spot + Phoenix + Pacifica + Meteora (without Polymarket). With every app at 0, all three are equal. Record each figure | Emulator | Not run |
-| PORT-3 | Check the counts | "N apps" and "Apps · N" = connected apps (dust or not, rows can be 0); "Spot · N" = chain rows (1 when Spot is $1 or more); the token count lives in the Spot view | Emulator | Not run |
+| PORT-1 | Read the header | "Total balance · N apps", the total, the allocation bar | Emulator | Pass |
+| PORT-2 | Compare the totals | Portfolio total = Spot total + the apps (dust included) + Polymarket; the Solana card = Spot + Phoenix + Pacifica + Meteora (without Polymarket). With every app at 0, all three are equal. Record each figure | Emulator | Pass |
+| PORT-3 | Check the counts | "N apps" and "Apps · N" = connected apps (dust or not, rows can be 0); "Spot · N" = chain rows (1 when Spot is $1 or more); the token count lives in the Spot view | Emulator | Pass |
 | PORT-4 | Apps tab: some app connected, none at $1 or more | "Nothing above $1 in your apps yet." | Emulator | Not run |
-| PORT-4b | Apps tab: no app connected | "No app balances yet." | Skip: needs a wallet with no apps | Not run |
-| PORT-4c | Spot tab: dust only / nothing held | "Nothing above $1 in Spot yet." / "No spot holdings yet." | Skip: needs those balances | Not run |
-| PORT-5 | Switch Table, Map, Cards and back | Same data in each | Emulator | Not run |
-| PORT-5b | Force-stop and relaunch the app | The Table, Map or Cards choice is remembered (Map tile named "Spot · Solana", Cards "Spot") | Emulator | Confirm |
-| PORT-5c | Switch Apps ↔ Spot | The chosen view is kept | Emulator | Not run |
-| PORT-6 | Spot tab, Table | One "Spot" row with the Solana total; chevron opens the token list | Emulator | Not run |
-| PORT-7 | Spot tab, Map and Cards | One tile; tap opens the token list | Emulator | Not run |
+| PORT-4b | Apps tab: no app connected | "No app balances yet." | Skip: needs a wallet with no apps | Skip |
+| PORT-4c | Spot tab: dust only / nothing held | "Nothing above $1 in Spot yet." / "No spot holdings yet." | Skip: needs those balances | Skip |
+| PORT-5 | Switch Table, Map, Cards and back | Same data in each | Emulator | Pass |
+| PORT-5b | Force-stop and relaunch the app | The Table, Map or Cards choice is remembered (Map tile named "Spot · Solana", Cards "Spot") | Emulator | Not run |
+| PORT-5c | Switch Apps ↔ Spot | The chosen view is kept | Emulator | Pass |
+| PORT-6 | Spot tab, Table | One "Spot" row with the Solana total; chevron opens the token list | Emulator | Pass |
+| PORT-7 | Spot tab, Map and Cards | One tile; tap opens the token list | Emulator | Pass |
 | PORT-8 | Pull the sheet fully up, pull down | Refresh control shows; values stay while it runs. (One shared request: Unit, `wallet-summary.store.test`) | Emulator | Not run |
-| PORT-9 | Wallet cards under the Portfolio | Addresses shortened; Solana card as in PORT-2; the Polygon card shows "$0.00" or "—" (it uses its own balance read) | Emulator | Confirm |
-| PORT-10 | Tap the copy icon on each card (by label) | Address copied (paste into Send to confirm) | Emulator | Not run |
-| PORT-11 | Tap "Privacy policy" (by label) | The browser opens the privacy page; Back returns to the Wallet | Emulator | Not run |
-| PORT-12 | Delete account, Disconnect | Not tapped (Delete account opens an external page; Disconnect opens the disconnect sheet) | Skip: agent rule | Not run |
-| PORT-13 | First open after a cold start | Five skeleton rows, no spinner | Emulator | Confirm |
+| PORT-9 | Wallet cards under the Portfolio | Addresses shortened; Solana card as in PORT-2; the Polygon card shows "$0.00" or "—" (it uses its own balance read) | Emulator | Pass |
+| PORT-10 | Tap the copy icon on each card (by label) | Address copied (paste into Send to confirm) | Emulator | Partial |
+| PORT-11 | Tap "Privacy policy" (by label) | The browser opens the privacy page; Back returns to the Wallet | Emulator | Pass |
+| PORT-12 | Delete account, Disconnect | Not tapped (Delete account opens an external page; Disconnect opens the disconnect sheet) | Skip: agent rule | Skip |
+| PORT-13 | First open after a cold start | Five skeleton rows, no spinner | Emulator | Not run |
 | PORT-14 | First load fails (network off before the Wallet loads) | "Couldn't load your portfolio" with one Retry | Emulator | Not run |
-| PORT-15 | One app fails with a value held | The row shows the last value dimmed with a spinner and an age; never blanked | Unit | Not run |
-| PORT-16 | Portfolio with a funded app | Row summary line (Cash/Bets/P&L, Equity/open/P&L, Pools/unclaimed); tap opens the app view | Skip: no app funds | Not run |
-| PORT-17 | Dust rule | Rows under $1 are hidden; the header total still counts them; the Spot view says "N tokens · dust hidden" ("1 token" singular) | Emulator | Not run |
-| PORT-18 | Summary route returns 404 (not deployed) | A "demo data" tag and sample balances | Skip: needs a 404 | Not run |
+| PORT-15 | One app fails with a value held | The row shows the last value dimmed with a spinner and an age; never blanked | Unit | Unit (CI) |
+| PORT-16 | Portfolio with a funded app | Row summary line (Cash/Bets/P&L, Equity/open/P&L, Pools/unclaimed); tap opens the app view | Skip: no app funds | Pass |
+| PORT-17 | Dust rule | Rows under $1 are hidden; the header total still counts them; the Spot view says "N tokens · dust hidden" ("1 token" singular) | Emulator | Partial |
+| PORT-18 | Summary route returns 404 (not deployed) | A "demo data" tag and sample balances | Skip: needs a 404 | Skip |
 
 
 **Screens**
@@ -453,27 +453,27 @@ The sheet that slides up from the bottom, and the app views it opens. See [[Wall
 
 | ID | Steps | Expected | Run | Status |
 |---|---|---|---|---|
-| APPV-1 | Open Spot from its Portfolio row | Header "Solana · Spot", the chain total, "N tokens · dust hidden", a row per token above $1 with balance, price and value | Emulator | Not run |
-| APPV-2 | For each row check balance times price | Equals the value within a cent | Emulator | Not run |
-| APPV-3 | Compare SOL and USDC rows with Swap | Same balances (formats per "Test wallet and rules of this run") | Emulator | Not run |
-| APPV-4 | Tap the back arrow | Back to the Portfolio list | Emulator | Not run |
-| APPV-5 | Tap Swap on the SOL row | The view closes, Swap opens with SOL as Pay tagged "From Spot", pay pill locked, flip off | Emulator | Not run |
-| APPV-5b | Tap Swap on the USDC row | Pay USDC "From Spot" and Receive SOL (never the same token on both sides) | Emulator | Confirm |
+| APPV-1 | Open Spot from its Portfolio row | Header "Solana · Spot", the chain total, "N tokens · dust hidden", a row per token above $1 with balance, price and value | Emulator | Pass |
+| APPV-2 | For each row check balance times price | Equals the value within a cent | Emulator | Pass |
+| APPV-3 | Compare SOL and USDC rows with Swap | Same balances (formats per "Test wallet and rules of this run") | Emulator | Pass |
+| APPV-4 | Tap the back arrow | Back to the Portfolio list | Emulator | Pass |
+| APPV-5 | Tap Swap on the SOL row | The view closes, Swap opens with SOL as Pay tagged "From Spot", pay pill locked, flip off | Emulator | Pass |
+| APPV-5b | Tap Swap on the USDC row | Pay USDC "From Spot" and Receive SOL (never the same token on both sides) | Emulator | Pass |
 | APPV-5c | From a feed Buy or Sell token screen (`/spot`), tap Swap | The Wallet opens in Swap with that token as "From Spot" | Emulator | Not run |
-| APPV-5d | With the Portfolio sheet raised, tap Swap on a Spot row | **The sheet returns to rest** and the form is fully visible (issue #1139) | Emulator | Not run |
-| APPV-7 | Switch mode and back | The "From Spot" tag is gone and the pay pill is unlocked | Emulator | Not run |
-| APPV-8 | Android Back with an app view open | The view closes and the Wallet stays | Emulator | Not run |
-| APPV-8b | Back with the keyboard open | Closes the keyboard only | Emulator | Not run |
+| APPV-5d | With the Portfolio sheet raised, tap Swap on a Spot row | **The sheet returns to rest** and the form is fully visible (issue #1139) | Emulator | Pass |
+| APPV-7 | Switch mode and back | The "From Spot" tag is gone and the pay pill is unlocked | Emulator | Pass |
+| APPV-8 | Android Back with an app view open | The view closes and the Wallet stays | Emulator | Pass |
+| APPV-8b | Back with the keyboard open | Closes the keyboard only | Emulator | Pass |
 | APPV-8c | Back with the sheet raised and no app view | Behaves as before | Emulator | Not run |
-| APPV-8d | Back from the Spot view | Returns to the Portfolio with the sheet still raised | Emulator | Not run |
+| APPV-8d | Back from the Spot view | Returns to the Portfolio with the sheet still raised | Emulator | Partial (R6) |
 | APPV-9 | Android Back on the Wallet root (last row of the run) | Leaves the app; relaunch before continuing | Emulator | Not run |
-| APPV-10 | Use a market screen's profile or info entry (Polymarket, Phoenix, Pacifica) | Opens the Wallet with that app's view, not an old profile screen (issue #1138) | Emulator | Not run |
-| APPV-11 | After APPV-10, read the app view (no positions) | Inbox icon, title and one line, no button; cash and value shown at the top | Emulator | Not run |
-| APPV-12 | Polymarket redeem, cash out, cancel | Done in the Wallet | Skip: needs a funded account | Not run |
-| APPV-13 | Phoenix and Pacifica TP/SL and cancel | Done in the Wallet | Skip: needs funded accounts | Not run |
-| APPV-14 | Meteora Manage, claim fees, remove liquidity | Done in the Wallet | Skip: needs a position | Not run |
-| APPV-15 | Deposit and Withdraw in an app view | Opens Move prefilled | Skip: Move is out of scope | Not run |
-| APPV-16 | Not connected panel | A Connect button in place of the body | Skip: needs a disconnected wallet | Not run |
+| APPV-10 | Use a market screen's profile or info entry (Polymarket, Phoenix, Pacifica) | Opens the Wallet with that app's view, not an old profile screen (issue #1138) | Emulator | Fail (R1: Phoenix, Pacifica; Polymarket passes) |
+| APPV-11 | After APPV-10, read the app view (no positions) | Inbox icon, title and one line, no button; cash and value shown at the top | Emulator | Pass |
+| APPV-12 | Polymarket redeem, cash out, cancel | Done in the Wallet | Skip: needs a funded account | Skip |
+| APPV-13 | Phoenix and Pacifica TP/SL and cancel | Done in the Wallet | Skip: needs funded accounts | Skip |
+| APPV-14 | Meteora Manage, claim fees, remove liquidity | Done in the Wallet | Skip: needs a position | Skip |
+| APPV-15 | Deposit and Withdraw in an app view | Opens Move prefilled | Skip: Move is out of scope | Skip |
+| APPV-16 | Not connected panel | A Connect button in place of the body | Skip: needs a disconnected wallet | Skip |
 
 
 **Screens**
@@ -492,27 +492,27 @@ The sheet that slides up from the bottom, and the app views it opens. See [[Wall
 
 | ID | Check | Expected | Run | Status |
 |---|---|---|---|---|
-| NUM-1 | SOL on Swap, Spot list | Same balance, per-surface formats | Emulator | Not run |
-| NUM-2 | USDC on Swap, Spot list, Send "Bal" | Same balance (7.2795 / 7.28 / 7.27). Any other difference is a Fail | Emulator | Not run |
-| NUM-3 | Portfolio total, Spot total, Solana card | As PORT-2; record each figure and the time | Emulator | Not run |
-| NUM-4 | After a swap | NUM-1 to NUM-3 updated without reopening the screens | Device | Not run |
-| NUM-5 | After a send | NUM-2 and NUM-3 updated; Send "Bal" never goes back up | Device | Not run |
-| NUM-6 | Balances against a block explorer | Match within a cent | Device | Not run |
-| NUM-7 | Fee check | SOL spent per transaction is small (about 0.000005 SOL) plus rent when a USDC account is created | Device | Not run |
-| NUM-8 | Open the Spot view, then Swap, then Send | The same totals; no second summary request (Unit) | Emulator | Not run |
-| NUM-9 | Send "Bal" right after a swap | May lag up to 15 s (shared summary), then agrees | Device | Not run |
+| NUM-1 | SOL on Swap, Spot list | Same balance, per-surface formats | Emulator | Pass |
+| NUM-2 | USDC on Swap, Spot list, Send "Bal" | Same balance (7.2795 / 7.28 / 7.27). Any other difference is a Fail | Emulator | Pass |
+| NUM-3 | Portfolio total, Spot total, Solana card | As PORT-2; record each figure and the time | Emulator | Pass |
+| NUM-4 | After a swap | NUM-1 to NUM-3 updated without reopening the screens | Device | Partial (R9, 4 to 9.5 s late) |
+| NUM-5 | After a send | NUM-2 and NUM-3 updated; Send "Bal" never goes back up | Device | Waiting for owner |
+| NUM-6 | Balances against a block explorer | Match within a cent | Device | Waiting for owner |
+| NUM-7 | Fee check | SOL spent per transaction is small (about 0.000005 SOL) plus rent when a USDC account is created | Device | Waiting for owner |
+| NUM-8 | Open the Spot view, then Swap, then Send | The same totals; no second summary request (Unit) | Emulator | Pass |
+| NUM-9 | Send "Bal" right after a swap | May lag up to 15 s (shared summary), then agrees | Device | Waiting for owner |
 
 ### Resilience and edge cases
 
 | ID | Steps | Expected | Run | Status |
 |---|---|---|---|---|
-| RES-1 | Background the app during a pending swap or send, return | The run is still shown (pending, done or checking); never a clean form that can send the same thing twice | Device | Not run |
-| RES-2 | Leave and reopen the Wallet with the sheet raised | Sheet at rest | Emulator | Not run |
-| RES-3 | Switch tabs quickly several times | No crash and no blank block above the Portfolio | Emulator | Not run |
-| RES-4 | System font scale 1.3 (restore to 1.0 afterwards) | Text does not overlap the slider or strip | Emulator | Confirm |
-| RES-5 | Network drops mid-send | An unknown result is checked, never resent | Unit | Not run |
-| RES-6 | Rapid repeated taps on chips, Max, flip | No crash, no wrong amounts | Emulator | Not run |
-| RES-7 | Metro and console during the run | No red screens; known dev-only warnings noted (for example the Solana websocket) | Emulator | Not run |
+| RES-1 | Background the app during a pending swap or send, return | The run is still shown (pending, done or checking); never a clean form that can send the same thing twice | Device | Waiting for owner |
+| RES-2 | Leave and reopen the Wallet with the sheet raised | Sheet at rest | Emulator | Pass |
+| RES-3 | Switch tabs quickly several times | No crash and no blank block above the Portfolio | Emulator | Pass |
+| RES-4 | System font scale 1.3 (restore to 1.0 afterwards) | Text does not overlap the slider or strip | Emulator | Not run |
+| RES-5 | Network drops mid-send | An unknown result is checked, never resent | Unit | Unit (CI) |
+| RES-6 | Rapid repeated taps on chips, Max, flip | No crash, no wrong amounts | Emulator | Partial |
+| RES-7 | Metro and console during the run | No red screens; known dev-only warnings noted (for example the Solana websocket) | Emulator | Pass |
 | RES-8 | Network off: Swap and the token picker | Quote error with a retry; the picker shows its error row with Retry | Emulator | Not run |
 | RES-9 | Network off then on | The Wallet recovers on retry without a restart | Emulator | Not run |
 
@@ -523,7 +523,7 @@ The sheet that slides up from the bottom, and the app views it opens. See [[Wall
 3. Run the NUM rows once after the Device rows; run APPV-9 (Back on the Wallet root) last.
 ## Results (emulator run, 2026-12-10, `main` at `f3800f6e`)
 
-The Status columns above are the plan; this section is what happened. No money moved: no confirm slider was swiped, nothing in Move was run, Disconnect and Delete account were not tapped.
+The Status columns above show each row's outcome; this section gives the details. No money moved: no confirm slider was swiped, nothing in Move was run, Disconnect and Delete account were not tapped.
 
 **Starting state differed from the test wallet table above.** USDC was 4.2795 (not 7.2795) and Polymarket held $3.00 cash: the owner had already moved money. The emulator is shared with the owner, who was also using it (a URL appeared in the clipboard), so a few figures moved during the run. Portfolio total ran $19.12 to $19.15 with the SOL price.
 
@@ -532,15 +532,24 @@ The Status columns above are the plan; this section is what happened. No money m
 | Rows | What was seen |
 |---|---|
 | SH-1, SH-2, SH-3, SH-4, SH-5, SH-6, SH-7, SH-8, SH-10 | Mode order Swap, Move, Send, Receive; all four bodies end at the same height; Swap keeps its form across a mode switch; Send resets and Receive returns to Solana after a mode switch but both keep state across a tab switch; bell opens "Notifications are not available yet."; avatar opens the Wallets sheet (email, both addresses, Export / recovery, Disconnect: not tapped) |
-| SWAP-1 to SWAP-6, SWAP-8 to SWAP-14b, SWAP-21, SWAP-23 | Quote 0.01 SOL gives 0.599 USDC, Rate 1 SOL = 59.9012 USDC, Min received 0.596; Max SOL = 0.192847515 (balance minus 0.005 reserve); Max USDC = 4.279527; "Not enough SOL" at 0.2; "Keep 0.005 SOL for fees" at 0.195; typing rules (`1,5` to 1.5, `.5` to 0.5, `1.2.3` to 1.2, `007` to 7, 9 decimals); flip keeps the typed number; picker lists held tokens, searches, and a no-match shows "No tokens found. Try a name or mint address."; same-token pick swaps the sides; slippage Auto, 0.5%, Custom, and 60 shows "Slippage must be between 0% and 50%."; the quote refreshed about every 10 s with the slider staying on |
+| SWAP-1 to SWAP-9, SWAP-9b, SWAP-10 to SWAP-13, SWAP-13b, SWAP-14, SWAP-14b, SWAP-21, SWAP-23 | Quote 0.01 SOL gives 0.599 USDC, Rate 1 SOL = 59.9012 USDC, Min received 0.596; Max SOL = 0.192847515 (balance minus 0.005 reserve); Max USDC = 4.279527; "Not enough SOL" at 0.2; "Keep 0.005 SOL for fees" at 0.195; typing rules (`1,5` to 1.5, `.5` to 0.5, `1.2.3` to 1.2, `007` to 7, 9 decimals); flip keeps the typed number; picker lists held tokens, searches, and a no-match shows "No tokens found. Try a name or mint address."; same-token pick swaps the sides; slippage Auto, 0.5%, Custom, and 60 shows "Slippage must be between 0% and 50%."; the quote refreshed about every 10 s with the slider staying on |
 | SEND-1 to SEND-15 | Send panel matches the mock; "Bal 4.27 · Max" (cut to 2 decimals); 25% = 1.069881, 50% = 2.139763, 75% = 3.209645, Max = 4.279527 (the real token balance); "≈ $" line follows the amount; letters, a second point and a 7th decimal are dropped; 0 and "." leave the slider off; amount 10 turns red with "Not enough USDC"; Max with the own address makes the slider ready (not swiped); trailing space accepted and trimmed; 31, 45, `0`, `O`, `I`, `l` and 32 x `z` all show "This is not a Solana address."; Paste round-trips the copied address; idle strip text exact |
 | SEND-16 | The owner's address `7iNJ…Vo9C` shows no rent line, so it already has a USDC account and a send there costs no rent |
-| RECV-1 to RECV-5, RECV-7, RECV-8 | Receive in the dark panel, Copy visible; "Address copied" with a check; Solana strip and EVM strip exact; six EVM chain marks; both addresses match the wallet cards (`6uFL…1p3g`, `0xDd79…1E40`); toggling does not move the layout |
-| PORT-1 to PORT-3, PORT-5, PORT-7, PORT-9 to PORT-11, PORT-16, PORT-17 | Total $19.15 = Spot $16.15 + Polymarket $3.00; Solana card = Spot; Table, Map and Cards agree (Polymarket $3.00 = 16%); Polymarket row shows "Cash $3.00 · Bets $0.00 · +$0.00"; copy icons work; Privacy policy opens the browser and Back returns to the app |
-| APPV-1 to APPV-8, APPV-8b, APPV-10 (Polymarket), APPV-11 | Spot view header, rows and totals agree with Swap and the Portfolio (SOL $11.87 + USDC $4.28 = $16.15; the old $19.28 vs $19.30 mismatch is gone); Swap on SOL opens Swap "From Spot" and the sheet returns to rest; Swap on USDC gives Pay USDC and Receive SOL; pay pill and flip locked; tag gone after a mode switch; Back closes the app view and the Wallet stays; Back with the keyboard open hides only the keyboard; the Polymarket profile icon opens the Wallet's Polymarket view (Cash $3.00, Deposit and Withdraw, "No positions yet" with no button, "No open orders", "No market activity yet") |
+| RECV-1 to RECV-5, RECV-4b, RECV-8 | Receive in the dark panel, Copy visible; "Address copied" with a check; Solana strip and EVM strip exact; six EVM chain marks; both addresses match the wallet cards (`6uFL…1p3g`, `0xDd79…1E40`); toggling does not move the layout |
+| PORT-1 to PORT-3, PORT-5, PORT-5c, PORT-6, PORT-7, PORT-9, PORT-11, PORT-16 | Total $19.15 = Spot $16.15 + Polymarket $3.00; Solana card = Spot; Table, Map and Cards agree (Polymarket $3.00 = 16%); Polymarket row shows "Cash $3.00 · Bets $0.00 · +$0.00"; Privacy policy opens the browser and Back returns to the app |
+| APPV-1 to APPV-5, APPV-5b, APPV-5d, APPV-7, APPV-8, APPV-8b, APPV-10 (Polymarket only), APPV-11 | Spot view header, rows and totals agree with Swap and the Portfolio (SOL $11.87 + USDC $4.28 = $16.15; the old $19.28 vs $19.30 mismatch is gone); Swap on SOL opens Swap "From Spot" and the sheet returns to rest; Swap on USDC gives Pay USDC and Receive SOL; pay pill and flip locked; tag gone after a mode switch; Back closes the app view and the Wallet stays; Back with the keyboard open hides only the keyboard; the Polymarket profile icon opens the Wallet's Polymarket view (Cash $3.00, Deposit and Withdraw, "No positions yet" with no button, "No open orders", "No market activity yet") |
 | NUM-1 to NUM-3, NUM-8 | SOL 0.1978 / 0.197847515, USDC 4.2795 / 4.28 / 4.27 per surface format; totals agree across Portfolio, Spot view and wallet cards |
-| RES-2, RES-3, RES-6 | No crash, no blank block after six rapid tab cycles; eight flips left the pair unchanged |
+| RES-2, RES-3, RES-7 | No crash and no blank block after six rapid tab cycles; no app errors in the device log (limited evidence: the log held only noise from the accessibility dumps) |
 
+### Partly run
+
+| Row | What was checked | What was not |
+|---|---|---|
+| PORT-10 | Tapped the Polygon card's copy icon | Did not check the clipboard, and did not tap the Solana card's copy icon |
+| PORT-17 | Saw "2 tokens · dust hidden" and a header total that equals the rows | No dust token in this wallet, so the dust rule itself was not exercised |
+| RES-6 | Eight rapid taps on the flip button left the pair unchanged | The rapid taps on the chips and Max did not run |
+| APPV-8d | Back from the Spot view returns to the Portfolio | The sheet stopped partway up (R6), so "still raised" was not confirmed |
+| NUM-4 | Balances did update after a swap without reopening the screen | They updated 4 to 9.5 s late (R9) |
 ### Failed or needs a decision
 
 | # | Row | Finding | Severity |
@@ -554,17 +563,18 @@ The Status columns above are the plan; this section is what happened. No money m
 | R7 | PORT-15 | The Polymarket row went stale ("6m ago", then "7m ago", with Retry) for about ten minutes while refreshes failed, then recovered on its own; it also showed "Couldn't load" earlier in the day. The Polymarket summary slot is the flakiest source; check the API and the rate limit | Medium (check) |
 | R8 | A-views | While an app view is open, the Swap and Portfolio controls behind it stay in the accessibility tree (they showed up in the UI dump). Confirm with TalkBack | Low (accessibility, confirm) |
 
-### Not run (and why)
+### Not run, blocked or waiting (and why)
 
-| Rows | Reason |
-|---|---|
-| SH-9, SEND-17 | The emulator uses Android's small floating keyboard, so keyboard cover cannot be judged. Send and Receive get no keyboard-lift refs in `HomeWalletOverview.tsx`, so Send is the likely failure: check on a device with a docked keyboard |
-| SWAP-7 to SWAP-20 network rows, SEND-28, PORT-13 to PORT-14, RES-5, RES-8, RES-9 | Dropping the network would cut the owner's own Metro and API link while they are testing; PORT-13 needs an app restart. Do these together |
-| PORT-4, PORT-4b, PORT-4c | The state changed: Polymarket now holds $3, so "Nothing above $1 in your apps yet." can no longer show |
-| PORT-8 | A pull-down gesture moved the sheet instead of showing the refresh spinner; the refresh could not be confirmed through adb |
-| APPV-5c, APPV-9, APPV-12 to APPV-16, RES-4 | APPV-9 leaves the app and would change the owner's screen history; the others need funded apps, Move, or a system font change |
-| SWAP-16 to SWAP-19, SEND-18 to SEND-27, RECV-10, NUM-4 to NUM-7, SH-11, SH-12, RES-1 | Real money: Bibhu swipes (checklist below) |
-
+| Status | Rows | Reason |
+|---|---|---|
+| Blocked | SH-9, SEND-17 | The emulator uses Android's small floating keyboard, so keyboard cover cannot be judged. Send and Receive get no keyboard-lift refs in `HomeWalletOverview.tsx`, so Send is the likely failure: check on a device with a docked keyboard |
+| Not run | SWAP-20, SEND-28, PORT-14, RES-8, RES-9, PORT-13 | Dropping the network would cut the owner's own Metro and API link while they are testing; PORT-13 needs an app restart. Do these together |
+| Not run | PORT-4 | The state changed: Polymarket now holds $3, so "Nothing above $1 in your apps yet." can no longer show |
+| Not run | PORT-8 | A pull-down gesture moved the sheet instead of showing the refresh spinner; the refresh could not be confirmed through adb |
+| Not run | APPV-9, RES-4 | APPV-9 leaves the app and would change the owner's screen history; RES-4 needs a system font change |
+| Skip | RECV-9, PORT-4b, PORT-4c, PORT-12, PORT-18, APPV-12 to APPV-16 | They need a state or a power the agent does not have: a disconnected wallet, a 404 from the api, a funded Polymarket, Phoenix, Pacifica or Meteora, Move, or tapping Disconnect or Delete account |
+| Not run | SWAP-13c, SWAP-19, SEND-10b, RECV-3b, RECV-6, RECV-7, PORT-5b, APPV-5c, APPV-8c | Not reached in this run, no other reason: run them next. RECV-6 needs a QR decoder on the host. SWAP-19 (cancel the signature) may be unreachable because the embedded Privy wallet signs without a prompt |
+| Waiting for owner | SWAP-18, SEND-18 to SEND-24, SEND-26, SEND-27, RECV-10, NUM-5 to NUM-7, NUM-9, SH-11, SH-12, RES-1 | Real money: Bibhu swipes (checklist below). SWAP-16 and SWAP-17 were already done by the owner in the recorded swap run |
 ### Device run: swaps (owner swiped, screen recorded, 2026-12-10)
 
 The owner swiped three swaps while the emulator screen was recorded. The agent did not swipe; it read the recording frame by frame. This covers rows SWAP-16 to SWAP-18 (the Send rows SEND-18 to SEND-27 are still open).
