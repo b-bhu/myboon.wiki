@@ -89,7 +89,7 @@ The four modes under the gold header: Swap, Move, Send, Receive. One panel, one 
 | SWAP-13c | An extreme but valid slippage | "Confirm slippage in settings"; the sheet asks to type CONFIRM before it is accepted | Emulator | Not run |
 | SWAP-14 | Change the amount while a quote loads | The last amount wins; no old quote flashes | Emulator | Pass |
 | SWAP-14b | Leave a quote on screen for 25 seconds | It refreshes about every 10 s with no flicker; the slider stays on | Emulator | Pass |
-| SWAP-15 | Amount 0.000001 SOL | Facts line "No route for 0.000001 SOL. Try a smaller amount."; slider small "No route", big "Try a different amount" (the copy asks for a smaller amount in one place and a different amount in the other: log for the owner) | Emulator | Fail (R2, decision) |
+| SWAP-15 | Amount 0.000001 SOL | Facts line "No route for 0.000001 SOL. Try a smaller amount."; slider small "No route", big "Try a different amount" (the copy asks for a smaller amount in one place and a different amount in the other: log for the owner) | Emulator | Closed by decision (no minimum swap amount) |
 | SWAP-16 | (Bibhu) Swap 1 USDC → SOL: swipe | Slider walks "Step 1 of 3 Preparing…", "Step 2 of 3 Confirming", "Step 3 of 3 Swapping…"; cards and mode switch locked; then green "+N SOL received", small line "Done · $… fees · took Ns", and the facts row becomes "Receipt: sent 1 USDC · got N SOL" | Device | Pass (owner swipe, recorded) |
 | SWAP-17 | After SWAP-16 (wait 20 s, pull to refresh) | USDC is 1 lower and SOL up by about the quote on the Swap cards, the Spot list and the Portfolio total (G rows). The receive card may say "Balance is still updating. Pull down to refresh." for a moment (expected, not a bug) | Device | Fail (R9, balances late) |
 | SWAP-18 | (Bibhu) Swap a small amount of SOL → USDC | Same states; balances move the other way; at least 0.005 SOL stays | Device | Waiting for owner |
@@ -554,8 +554,8 @@ The Status columns above show each row's outcome; this section gives the details
 
 | # | Row | Finding | Severity |
 |---|---|---|---|
-| R1 (see the Phoenix screenshot in section 2.2) | APPV-10 | **Phoenix and Pacifica market screens: the profile button opens "Phoenix market profile not found" / "Market profile not found".** `features/markets/VenueMarketListScreen.tsx:102` builds the route as `${adapter.routeBase}/profile`, so the cleanup in #1138 (which searched for literal route strings) missed it, and the deleted route now falls into the market route. Dead end for any user who taps it | High (regression) |
-| R2 | SWAP-15 | A swap of 0.000001 SOL (about $0.00006) shows a live quote and a ready slider, with no "No route". Needs an owner decision on a minimum swap amount | Low (decision) |
+| R1 (see the Phoenix screenshot in section 2.2) | APPV-10 | **Phoenix and Pacifica market screens: the profile button opens "Phoenix market profile not found" / "Market profile not found".** `features/markets/VenueMarketListScreen.tsx:102` builds the route as `${adapter.routeBase}/profile`, so the cleanup in #1138 (which searched for literal route strings) missed it, and the deleted route now falls into the market route. Dead end for any user who taps it | High (regression). Issue #1178, agent-ready |
+| R2 | SWAP-15 | A swap of 0.000001 SOL (about $0.00006) shows a live quote and a ready slider, with no "No route". Needs an owner decision on a minimum swap amount | Low. Decided 11 Dec 2026: no minimum swap amount, left as is |
 | R3 | SEND-12 | After an invalid address is cleared, the plain caption "Solana address" keeps the screen-reader label "Address error" (stale content description) | Low (accessibility) |
 | R4 | F-views | A dark stub of the selected mode tab peeks out behind the top edge of an app view | Cosmetic |
 | R5 | RECV-4 | The Base chain mark is a plain blue disc | Cosmetic |
@@ -589,10 +589,10 @@ New findings from this run:
 
 | # | Finding | Severity |
 |---|---|---|
-| R9 | The Swap cards, Spot list and Portfolio total stay at the old balances for 4 to 9.5 s after the receipt shows. After a confirmed swap the app re-reads balances every 3 s (`SWAP_BALANCE_POLL_MS` in `useSwapController.ts`) until the received token rises | Medium (feels late) |
-| R10 | On Auto slippage the swap is often blocked with "Price changed". Auto takes the provider's tolerance (about 0.24% to 0.48% on the quotes seen); the app refuses to sign when the simulated output is below that minimum (`swap-transaction-validation.ts`, `SIMULATED_OUTPUT_BELOW_MINIMUM`). The expiry check and the new-quote check show the same message. At a fixed 0.5% it passed | Medium (decision) |
+| R9 | The Swap cards, Spot list and Portfolio total stay at the old balances for 4 to 9.5 s after the receipt shows. After a confirmed swap the app re-reads balances every 3 s (`SWAP_BALANCE_POLL_MS` in `useSwapController.ts`) until the received token rises | Medium (feels late). Issue #1161, agent-ready |
+| R10 | On Auto slippage the swap is often blocked with "Price changed". Auto takes the provider's tolerance (about 0.24% to 0.48% on the quotes seen); the app refuses to sign when the simulated output is below that minimum (`swap-transaction-validation.ts`, `SIMULATED_OUTPUT_BELOW_MINIMUM`). The expiry check and the new-quote check show the same message. At a fixed 0.5% it passed | Medium. Issue #1179, agent-ready, goes after #1161 |
 
-R9 is covered by issue #1161 (decide swap success from the chain and update balances from the confirmed transaction). R10 has no issue yet: the proposal is to floor Auto at 0.5%, retry once silently, and give the expiry case its own message.
+R9 is covered by issue #1161 (decide swap success from the chain and update balances from the confirmed transaction). R10 is covered by issue #1179 (floor Auto at 0.5%, retry once silently, give the expiry case its own message); it goes after issue #1161.
 ### Device checklist for Bibhu (real money)
 
 Steps 1 and 2 were done by the owner on 2026-12-10 (see the swap run above). Steps 3 to 6 are still open.
