@@ -2,7 +2,7 @@
 
 Sprints and how they work: [[Sprint-Process]]. Decisions: [[Decision-Log]].
 
-When Bucket asks **"where are we at?"**, answer from this page first (Sprint 4 current step), then open issues / VPS state as proof.
+When Bucket asks **"where are we at?"**, answer from this page first (Sprint 5 current step), then open issues / VPS state as proof.
 
 ## Sprint 1 (Oct 15–28): V4 foundation
 Goal: the full V4 foundation ready and every process running properly.
@@ -27,7 +27,7 @@ Goal: ship latest updates, the per-entity catch-up that replaces the legacy edit
 
 Milestone: [Sprint 3](https://github.com/b-bhu/myboon/milestone/6) (closed Nov 27).
 
-## Sprint 4 (Nov 27–Dec 11): wallet
+## Sprint 4 (Nov 27–Dec 11): wallet (closed Dec 12)
 Goal: wallet sign-in with the external wallet as the main account (D57), then the wallet app views and Portfolio.
 
 ```mermaid
@@ -45,4 +45,9 @@ flowchart LR
 
 _Pointer updated Nov 27, 2026._
 
-Milestone: [Sprint 4](https://github.com/b-bhu/myboon/milestone/7) (due 2026-12-11).
+Milestone: [Sprint 4](https://github.com/b-bhu/myboon/milestone/7) (closed Dec 12; 112 issues closed, 7 carried to Sprint 5).
+
+## Sprint 5 (Dec 12–26): active
+Started Dec 12, 2026 after Sprint 4 closed. Sprint 4 closed 112 issues. All 7 open issues were carried forward to Sprint 5: #1141, #1097, #1087, #1042, #714, #446, #430. The Sprint 5 goal and order are not set yet.
+
+Milestone: [Sprint 5](https://github.com/b-bhu/myboon/milestone/8) (due 2026-12-26).
