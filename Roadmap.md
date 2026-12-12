@@ -47,7 +47,9 @@ _Pointer updated Nov 27, 2026._
 
 Milestone: [Sprint 4](https://github.com/b-bhu/myboon/milestone/7) (closed Dec 12; 112 issues closed, 7 carried to Sprint 5).
 
-## Sprint 5 (Dec 12–26): active
-Started Dec 12, 2026 after Sprint 4 closed. Sprint 4 closed 112 issues. All 7 open issues were carried forward to Sprint 5: #1141, #1097, #1087, #1042, #714, #446, #430. The Sprint 5 goal and order are not set yet.
+## Sprint 5 (Dec 12–26): Go Beta (active)
+Goal: Go Beta — complete all core functionalities bug-free and ship a build to the Seeker mobile store (Solana dApp Store).
+
+Started Dec 12, 2026 after Sprint 4 closed (112 issues closed). All 7 open issues were carried forward to Sprint 5: #1141, #1097, #1087, #1042, #714, #446, #430.
 
 Milestone: [Sprint 5](https://github.com/b-bhu/myboon/milestone/8) (due 2026-12-26).
