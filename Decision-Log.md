@@ -2,6 +2,26 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-12-13 — CoinGecko and the return visit
+
+**Status** — Product decisions for the [[Sprint 5 review build|Sprint-5-CoinGecko]]. [PR #1263](https://github.com/b-bhu/myboon/pull/1263) contains the implementation. Deployment and Story activation are separate decisions.
+
+### D70. Entities suggest assets and the editor selects what belongs
+
+Use a daily shortlist of the top 100 coins by market cap after excluding stablecoins. Entity Manager can rank up to three relevant assets, preserving manual pins. A post can inherit suggestions, add a supported secondary subject or publish without market context. Requiring evidence for a chart prevents an incidental token mention from turning into a price claim. Hyperliquid market links remain separate.
+
+### D71. Latest preserves the claim and Stories follows the market
+
+Freeze the instrument and the historical window when publishing. Retrieve observations for that window on demand. Since update uses a separately identified baseline. Compare aligns closed observations and uses a shared cursor for prices and activity. A current Story quote answers a different question. Calendar compares releases within the same entity and series. No default BTC or SOL reaction is assigned to CPI.
+
+### D72. Public Story visibility is independent of ingestion
+
+Keep internal evidence available for intelligence even when it contributes little to a public timeline. Apply the public decision consistently to counts, listings, details and markers. Review existing items before cutover. Manual review can override automation with a recorded reason. An internal item must stay out of public navigation.
+
+### D73. Act requires a verified destination
+
+Resolve the destination on the server and check it again when tapped. Let readers choose the asset in Compare. A ticker match alone cannot identify a pool, prediction or contract. Keep unsupported actions out of the menu. Retire Pacifica entry while preserving exits. Start Orca, Raydium and Kamino with discovery only. Opening a link never signs or submits a transaction.
+
 ## 2026-12-13 — Feed beta design
 
 **Status** — Approved design. [Final interactive Feed mock](https://github.com/b-bhu/myboon/blob/e847f8fcd99061b406d64599f0ad922bef59e3e3/docs/design/feed.html) · [#1220](https://github.com/b-bhu/myboon/issues/1220) editor and timeline · [#1221](https://github.com/b-bhu/myboon/issues/1221) mobile UI. The UI issue includes exact retrieval instructions. The issues are in grooming. The production app and deliberately paused intelligence job did not change with this decision.

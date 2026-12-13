@@ -1,6 +1,6 @@
 ﻿# Apps
 
-> **DRAFT v0, 8 Dec 2026.** Written with Bibhu. Only Meteora has a page so far.
+> **Sprint 5 review build, 13 Dec 2026.** The catalog groups Trade, Predict and Earn. See [[integration status and release gates|Sprint-5-CoinGecko]] before testing against a hosted API. The longer-term app designs below can go further than this build.
 
 Apps is where a user finds and uses the places their money can work: the apps MyBoon connects to. The user reaches an app from the Apps tab, and sees what they hold in an app in the [[Wallet]] (the app view).
 
@@ -13,7 +13,11 @@ An app's page describes what the app **will be** in MyBoon: its screens, what go
 | Meteora | Liquidity pools (DLMM): find a pool that earns, open a position, watch it, take it out | [[Apps: Meteora|Apps-Meteora]] |
 | Polymarket | Prediction markets | no page yet |
 | Phoenix | Perps | no page yet |
-| Pacifica | Perps | no page yet |
+| Spot and Wallet Swap | Token discovery and Solana swaps | [[Sprint 5|Sprint-5-CoinGecko]] |
+| Orca and Raydium | Read-only Whirlpool and CLMM pool discovery | [[Sprint 5|Sprint-5-CoinGecko]] |
+| Kamino | Read-only reserve discovery | [[Sprint 5|Sprint-5-CoinGecko]] |
+
+Pacifica leaves the new-trade catalog. Existing users retain Wallet exit paths. Read-only listings have no deposit, borrow or position management controls. A contextual link can select an instrument. The user reviews the terms and signs separately.
 
 ## Rules that hold for every app
 

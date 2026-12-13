@@ -4,13 +4,19 @@ MyBoon sticks market context to the next action — understand why it moved, the
 
 ## Approved beta design · 13 December 2026
 
+The [[Sprint 5 review build|Sprint-5-CoinGecko]] adds asset inheritance, public Story review and four Feed tabs. [[Decisions D70–D73|Decision-Log]] cover the reasoning. Use [PR #1263](https://github.com/b-bhu/myboon/pull/1263) to check the implementation and deployment dependencies.
+
+**Reading a post again** — At the time uses the window fixed when the editor published the post. Since update starts with the most recent closed hour at publication. Compare is available for matching observations. Dragging pauses Replay and changes the cumulative activity for each asset. Each asset has its own expandable Act section when a supported action exists.
+
+**Following a topic** — Stories uses current market context for the exact linked instrument. Calendar looks back at the same release series for that entity. A macro event can stand alone. Activity separates search interest, trade activity and transfers. Selecting a Solana token uses its mint throughout the app.
+
 [Decision Log D67–D69](https://github.com/b-bhu/myboon/wiki/Decision-Log#d67-feed-opens-on-latest) · [Final Feed mock](https://github.com/b-bhu/myboon/blob/e847f8fcd99061b406d64599f0ad922bef59e3e3/docs/design/feed.html) · [#1220](https://github.com/b-bhu/myboon/issues/1220) editor and timeline · [#1221](https://github.com/b-bhu/myboon/issues/1221) mobile implementation and mock retrieval
 
 Start on **Latest** to catch up in publication order. **Stories** follows an entity over time, **Calendar** shows upcoming events and **Activity** opens token and market detail. Open the SOL update to see an editor-written body, inline price replay, contextual actions and related exploration. A post can also stand alone without a chart or an outlook.
 
 ## Earlier Feed design
 
-The diagrams, requirements and acceptance notes below describe the previous carousel design. For the approved beta behavior, use the linked decisions and issues. Implementation is pending.
+The diagrams, requirements and acceptance notes below describe the previous carousel design. For the approved beta behavior, use the linked decisions and issues.
 
 Feed is the first screen. It shows the newest updates, the stories that are still moving, and the next event on the calendar, so someone can understand why it moved and act in the same app.
 

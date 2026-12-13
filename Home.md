@@ -1,4 +1,5 @@
 # MyBoon Wiki
+- [[Sprint 5 CoinGecko integration|Sprint-5-CoinGecko]] — review build, rollout order, verification and open release gates
 - [[V4-Design]]
 - [[Feed]] — Feed home: latest updates, developing stories, calendar
 - [[Wallet]] — Wallet: action panel (swap, move, send, receive), portfolio, app view

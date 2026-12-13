@@ -1,5 +1,15 @@
 # Wallet
 
+## Sprint 5 review build
+
+[[Integration status and release gates|Sprint-5-CoinGecko]] · [PR #1263](https://github.com/b-bhu/myboon/pull/1263)
+
+Select a holding to inspect the exact asset, follow its public updates and open a supported action. Portfolio and history distinguish a transfer, a trade, a fee and a price change. A deposit can increase the balance without creating profit. Matching symbols alone cannot link holdings across contracts.
+
+Treat a partial total as the value covered by the available evidence. Missing marks, unknown acquisition cost, incomplete venue history and unreconciled transfers limit the result. The current performance calculation can reconstruct native SOL with complete evidence. Whole-wallet historical returns remain unverified. Existing Pacifica positions retain exit paths in Wallet.
+
+## Earlier design
+
 The Wallet is where people see and move their money in MyBoon. It does everything except open a trade: balances, positions, orders, history, redeem, cancel, deposit, withdraw, swap, send, receive and move. Opening a trade stays in the market screens, where someone is looking at a price.
 
 Design (locked Nov 21, 2026): [wallet.html](https://github.com/b-bhu/myboon/blob/37e0a5187cbc8510610a9e437ac4dbf4555885f7/docs/design/wallet.html), branch `chore/wallet-one-screen-prd`, commit `37e0a51`. It is a clickable mock with fake data. To see it, check out the branch and open the file in a browser; add `?proto` for the clickable phone.
