@@ -4,7 +4,7 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 
 ## 2026-12-13 — Feed beta design
 
-**Status** — Approved design. [Final interactive Feed mock](https://github.com/b-bhu/myboon/blob/5a83ccfe2d7d93084e6cd073cd71bbf01f0469c0/docs/design/feed.html) · [#1220](https://github.com/b-bhu/myboon/issues/1220) editor and timeline · [#1221](https://github.com/b-bhu/myboon/issues/1221) mobile UI. The UI issue includes exact retrieval instructions. The issues are in grooming. The production app and deliberately paused intelligence job did not change with this decision.
+**Status** — Approved design. [Final interactive Feed mock](https://github.com/b-bhu/myboon/blob/e847f8fcd99061b406d64599f0ad922bef59e3e3/docs/design/feed.html) · [#1220](https://github.com/b-bhu/myboon/issues/1220) editor and timeline · [#1221](https://github.com/b-bhu/myboon/issues/1221) mobile UI. The UI issue includes exact retrieval instructions. The issues are in grooming. The production app and deliberately paused intelligence job did not change with this decision.
 
 ### D67. Feed opens on Latest
 
@@ -22,7 +22,7 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 
 ### D69. Replay belongs inside the update
 
-- **Chosen** — When an editor selects a relevant price move and the instrument and historical window can be verified, show a chart preview in Latest. Tapping it opens the post. Replay runs in that same detail sheet. Readers can pause, scrub the chart directly or use the slider, then resume. The displayed price, time and annotations follow the selected observation. Without a trustworthy series the post stands alone.
+- **Chosen** — When an editor selects a relevant price move and the instrument and historical window can be verified, show a chart preview in Latest. Tapping the card or chart opens the post. The bookmark saves it independently. Story and activity links stay in the detail sheet so the card needs no footer shortcuts. Replay runs in that same detail sheet. Readers can pause, scrub the chart directly or use the slider, then resume. The displayed price, time and annotations follow the selected observation. Without a trustworthy series the post stands alone.
 - **Why** — A reader should be able to check a claim like a brief recovery above a level without leaving the explanation. A price series can demonstrate the movement. It cannot establish the cause.
 - **Actions** — Independently resolve supported in-app actions for the verified asset. The SOL example opens Swap, Spot or Perps with the market selected. Continue exploring links to the entity story, related activity or calendar event where available. Returning preserves reading position. Opening a post never places an order.
 - **Rejected** — A separate replay screen, a fixed-duration replay link on every card, a chart for every token mention, generic trading shortcuts and hover-only interactions.

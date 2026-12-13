@@ -4,7 +4,7 @@ MyBoon sticks market context to the next action — understand why it moved, the
 
 ## Approved beta design · 13 December 2026
 
-[Decision Log D67–D69](https://github.com/b-bhu/myboon/wiki/Decision-Log#d67-feed-opens-on-latest) · [Final Feed mock](https://github.com/b-bhu/myboon/blob/5a83ccfe2d7d93084e6cd073cd71bbf01f0469c0/docs/design/feed.html) · [#1220](https://github.com/b-bhu/myboon/issues/1220) editor and timeline · [#1221](https://github.com/b-bhu/myboon/issues/1221) mobile implementation and mock retrieval
+[Decision Log D67–D69](https://github.com/b-bhu/myboon/wiki/Decision-Log#d67-feed-opens-on-latest) · [Final Feed mock](https://github.com/b-bhu/myboon/blob/e847f8fcd99061b406d64599f0ad922bef59e3e3/docs/design/feed.html) · [#1220](https://github.com/b-bhu/myboon/issues/1220) editor and timeline · [#1221](https://github.com/b-bhu/myboon/issues/1221) mobile implementation and mock retrieval
 
 Start on **Latest** to catch up in publication order. **Stories** follows an entity over time, **Calendar** shows upcoming events and **Activity** opens token and market detail. Open the SOL update to see an editor-written body, inline price replay, contextual actions and related exploration. A post can also stand alone without a chart or an outlook.
 
