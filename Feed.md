@@ -2,6 +2,16 @@
 
 MyBoon sticks market context to the next action — understand why it moved, then act in the same app.
 
+## Approved beta design · 13 December 2026
+
+[Decision Log D67–D69](https://github.com/b-bhu/myboon/wiki/Decision-Log#d67-feed-opens-on-latest) · [Final Feed mock](https://github.com/b-bhu/myboon/blob/5a83ccfe2d7d93084e6cd073cd71bbf01f0469c0/docs/design/feed.html) · [#1220](https://github.com/b-bhu/myboon/issues/1220) editor and timeline · [#1221](https://github.com/b-bhu/myboon/issues/1221) mobile implementation and mock retrieval
+
+Start on **Latest** to catch up in publication order. **Stories** follows an entity over time, **Calendar** shows upcoming events and **Activity** opens token and market detail. Open the SOL update to see an editor-written body, inline price replay, contextual actions and related exploration. A post can also stand alone without a chart or an outlook.
+
+## Earlier Feed design
+
+The diagrams, requirements and acceptance notes below describe the previous carousel design. For the approved beta behavior, use the linked decisions and issues. Implementation is pending.
+
 Feed is the first screen. It shows the newest updates, the stories that are still moving, and the next event on the calendar, so someone can understand why it moved and act in the same app.
 
 ```mermaid

@@ -2,6 +2,32 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-12-13 — Feed beta design
+
+**Status** — Approved design. [Final interactive Feed mock](https://github.com/b-bhu/myboon/blob/5a83ccfe2d7d93084e6cd073cd71bbf01f0469c0/docs/design/feed.html) · [#1220](https://github.com/b-bhu/myboon/issues/1220) editor and timeline · [#1221](https://github.com/b-bhu/myboon/issues/1221) mobile UI. The UI issue includes exact retrieval instructions. The issues are in grooming. The production app and deliberately paused intelligence job did not change with this decision.
+
+### D67. Feed opens on Latest
+
+- **Chosen** — Latest shows individual developments in publication order. Several developments about the same entity can appear. Keep the reader's place locally and surface new updates without moving the row under their finger. Stories keeps the topic mosaic and opens an entity timeline. Calendar shows the full month, selected day's events and bottom detail sheet. Activity places a tappable token heat map above the available market activity. A token opens its details and chart.
+- **Why** — A returning reader needs to see what happened since their last visit. Showing only the last post per entity loses the developments in between. The entity still gives anyone who wants the longer story a place to follow it.
+- **Rejected** — A carousel as the main way into Latest, a second copy of that list under Stories, and a personalised ranking requirement for beta.
+- **Amends** — D42 for the Feed entry and navigation. D43's separation of updates and stories stands.
+
+### D68. The editor owns the body
+
+- **Chosen** — Publish a headline and a complete body. Include context or a next event only when it helps and the evidence supports it. Retain claim-to-source links internally. Remove outbound news-source controls, search and forced section labels from the reading experience.
+- **Why** — A concrete announcement can stand on its own. The old rule can suppress valid news solely because there is no future date, price level or decision to mention.
+- **Rejected** — Hiding the headings only in the client. The editor, validation, storage and readers must all accept a post without an outlook. Never invent a cause to explain a move.
+- **Amends** — D44's mandatory watch requirement and the related fixed-section checks in [#671](https://github.com/b-bhu/myboon/issues/671). Keep novelty, factual grounding, period and time checks, duplicate prevention, frozen evaluation gates and D45's worker permissions. No permission to resume the job or apply a migration is implied.
+
+### D69. Replay belongs inside the update
+
+- **Chosen** — When an editor selects a relevant price move and the instrument and historical window can be verified, show a chart preview in Latest. Tapping it opens the post. Replay runs in that same detail sheet. Readers can pause, scrub the chart directly or use the slider, then resume. The displayed price, time and annotations follow the selected observation. Without a trustworthy series the post stands alone.
+- **Why** — A reader should be able to check a claim like a brief recovery above a level without leaving the explanation. A price series can demonstrate the movement. It cannot establish the cause.
+- **Actions** — Independently resolve supported in-app actions for the verified asset. The SOL example opens Swap, Spot or Perps with the market selected. Continue exploring links to the entity story, related activity or calendar event where available. Returning preserves reading position. Opening a post never places an order.
+- **Rejected** — A separate replay screen, a fixed-duration replay link on every card, a chart for every token mention, generic trading shortcuts and hover-only interactions.
+- **Delivery** — [#1205](https://github.com/b-bhu/myboon/issues/1205) owns CoinGecko integration and attribution. [#1211](https://github.com/b-bhu/myboon/issues/1211) supplies server-side chart functions. [#1219](https://github.com/b-bhu/myboon/issues/1219) tracks alignment before route wiring. The historical SOL example and simulated destinations are design references. The production history route, identity mapping and compatibility rollout remain engineering decisions in the linked issues.
+
 ## 2026-12-07 — Wallet identity: Polymarket EVM, both email wallets, web SIWS
 
 ### D66. Silent EVM for a signed-in wallet user, both wallets at email sign-in, and web SIWS, in one ticket
@@ -146,6 +172,8 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 - **Rejected:** flipping `visibility` per row after the dark run. Consequence: after go-live the live list fills as new items arrive, not from the dark rows.
 
 ### D44. Write bar and eval gate for latest updates
+> [D68](#d68-the-editor-owns-the-body) removes the mandatory watch line for the beta design. The evidence and evaluation gates still apply.
+
 - **Chosen:** [#623](https://github.com/b-bhu/myboon/issues/623) decisions 5 and 7. All four bars must hold or the entity is held: (a) the new items add a fact absent from the last update, with a code backstop; (b) every claim and number traces to a supplied source; (c) `what_to_watch` names a date, price level or decision; (d) period tokens (month, quarter, half, FY) agree with the other sources, checked in code. A decision is final per (entity, newest item). The frozen eval set ([#629](https://github.com/b-bhu/myboon/issues/629), `packages/latest-updates/eval/`) is labelled once by Bibhu. Pass bar: 0 untraced claims, 0 period mismatches, at least 80% agreement, at least 80% hold-recall, timeouts under 5% after retry.
 - **Why:** the proof of concept ([PR #613](https://github.com/b-bhu/myboon/pull/613)) wrote 25 of 32, so agreement alone cannot catch an editor that never holds. Final decisions per newest item stop the every-30-minutes re-ask loop seen in [#621](https://github.com/b-bhu/myboon/issues/621).
 - **Rejected:** model-only judgement of the bars, and an agreement-only gate.
@@ -159,6 +187,8 @@ One entry per big decision: what we chose, why, and what we rejected. Newest fir
 ## 2026-11-13 — Feed home shows stories as a topic mosaic
 
 ### D42. Feed home: Today band, swipeable topic grid, next calendar event
+> [D67](#d67-feed-opens-on-latest) replaces this layout for the beta design.
+
 - **Chosen:** [#615](https://github.com/b-bhu/myboon/issues/615) / [PR #616](https://github.com/b-bhu/myboon/pull/616). Feed home shows stories as a topic mosaic (Today band, swipeable topic grid, next calendar event). Each topic opens its own detail screen with one trade action. Decided by Bibhu, shipped in PR #616. See [[Feed]].
 - **Why:** the Feed is one of the main screens, and this is the direction we are slowly building toward. The pictures and layout come from the mock in [PR #614](https://github.com/b-bhu/myboon/pull/614).
 - **Rejected:** keeping Markets now as a carousel on home. It now lives one step further, off Calendar.
