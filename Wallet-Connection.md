@@ -13,6 +13,15 @@ To use another account, tap the avatar, choose **Log out**, then reopen the avat
 - Separate sign-in from signing access. A restored account or an available EVM wallet alone cannot authorize a Solana swap.
 - Keep trade and transfer confirmations in the app that owns the action. The connection sheet handles sign-in, wallet readiness and account management.
 
+## Approved Android design direction
+
+The Dark D + F design keeps sign-in, signing and recovery rules intact. The design catalog’s **Connect** entry is the interactive flow. **Connect states** lets reviewers inspect the individual outcomes. These are simulated examples. Approval of the design does not mean every example is live in Android.
+
+- Lead with the active identity and how the user signed in. Show Solana and EVM separately so the user can tell which wallet is usable. The EVM label covers more than Ethereum mainnet.
+- Give available wallets distinct dark, chain-colored cards. Tapping a card copies the full address and confirms the copy. For a wallet that needs attention, show its status in words and the relevant next step. Keep the other wallet usable.
+- An external Solana session can stand alone. Show an EVM card when available. Reconnecting asks for the original Solana wallet. It does not add an account.
+- Keep **Restore wallet** for regaining access on this device. **Export & recovery** opens instructions for supported embedded accounts. Keep **Log out** reachable when wallet setup fails.
+
 ## Sign-in and wallet setup
 
 | Entry | What the user does | What MyBoon does |
@@ -40,7 +49,7 @@ The sign-in signature proves control of the Solana address. It does not approve 
 
 Swap shows the rate, slippage and minimum received, with fees in the details. The user swipes to confirm before the wallet signs. Keep these checks in Swap.
 
-For supported embedded accounts, **Export / recovery** opens Privy Home. The external Solana key stays with the user's wallet. Email backup linking and a MyBoon-hosted EVM export flow for wallet-only users are outside the current implementation.
+For supported embedded accounts, the export instructions lead to Privy Home. The external Solana key stays with the user's wallet. Email backup linking and a MyBoon-hosted EVM export flow for wallet-only users are outside the current implementation.
 
 ## Known exceptions
 
