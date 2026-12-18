@@ -1,111 +1,54 @@
 # Wallet Connection
 
-MyBoon sticks market context to the next action: understand why it moved, then act in the same app. The wallet is how a user acts.
+**Android · 18 December 2026**
 
-Two ways in. Approved by Bibhu, Nov 26, 2026, 1:19 PM IST.
+To use another account, tap the avatar, choose **Log out**, then reopen the avatar and sign in with email or an external Solana wallet. A connected wallet asks for confirmation. A failed setup lets the user log out immediately.
 
-```mermaid
-flowchart TD
-  U[User opens MyBoon] --> E[Email or Google]
-  U --> X[Phantom or Seeker via MWA]
-  E --> B[Both embedded wallets at sign-in]
-  X --> S[Sign in with Solana]
-  S --> M[External wallet is the main Privy account]
-  M --> P[EVM attached only when they open Polymarket]
-  B --> A[Act in the same app]
-  P --> A
-```
+> **Status** — This page includes Android changes implemented in the development workspace and awaiting merge. The account sheet, recovery changes and removal of the extra sign-in shortcut are not a release announcement. Web and iOS are outside this update.
 
-Email-first users still get both Solana and EVM wallets at sign-in. An external wallet becomes the main Privy account through Sign-In With Solana. External users never get an embedded Solana wallet.
+## Decisions
 
-## What's live (Dec 7, 2026)
+- Keep one active session. Changing accounts means logging out first. Do not add an account switcher, an “Add wallet” flow or email linking in this scope. This supersedes the earlier recommendation to link a new wallet to an existing email session.
+- Keep one exit on Android. **Log out** ends the session and closes the sheet. The separate **Use another sign-in method** shortcut is removed. Closing with **×** leaves the session intact.
+- Separate sign-in from signing access. A restored account or an available EVM wallet alone cannot authorize a Solana swap.
+- Keep trade and transfer confirmations in the app that owns the action. The connection sheet handles sign-in, wallet readiness and account management.
 
-```mermaid
-flowchart TD
-  A[Email or Google sign-in] --> B[Both embedded wallets]
-  C[Existing email user, wallet missing] --> D[Added on next app open]
-  E[Phantom or Seeker, phone or web] --> F[Wallet becomes the Privy account]
-  F --> G[Signed-in user opens Polymarket]
-  G --> H[EVM added silently]
-  I[Signed-out Polymarket Connect wallet] --> J[Email-only sheet]
-  J -. issue 1079 .-> K[Solana wallet, email, or Google]
-```
+## Sign-in and wallet setup
 
-Shared disconnect and the post-sign-in crash fix shipped Nov 27, 2026 in issue [#947](https://github.com/b-bhu/myboon/issues/947) ([PR #949](https://github.com/b-bhu/myboon/pull/949)). Phone-side Sign-In With Solana shipped the same day in issue [#948](https://github.com/b-bhu/myboon/issues/948) ([PR #950](https://github.com/b-bhu/myboon/pull/950)).
+| Entry | What the user does | What MyBoon does |
+| --- | --- | --- |
+| Email | Enter an email and verify a one-time code. | Privy signs the user in. MyBoon restores or creates the requested embedded wallet first. It attempts the other wallet in the background. |
+| Connect external wallet | Select a compatible Android wallet through Solana Mobile Wallet Adapter and sign the sign-in message. | Sign-In With Solana identifies the account by its address. The external wallet remains the Solana signer. A wallet-only login gets an embedded EVM wallet on demand for Polymarket. |
 
-[#1073](https://github.com/b-bhu/myboon/issues/1073) shipped in [PR #1074](https://github.com/b-bhu/myboon/pull/1074), merged 12:31 PM IST on Dec 7, 2026 (`c517bb5`): a signed-in user opening Polymarket gets an EVM wallet silently on the same account; email or Google sign-in creates both wallets, and existing users get a missing wallet on the next app open; on web, a Solana browser wallet can Sign-In With Solana from the Solana sheet and that becomes the account.
+The Android sheet offers email and external wallet sign-in. Existing Google sessions can still be restored. Google is not offered as a new sign-in choice.
 
-Still open: [#1079](https://github.com/b-bhu/myboon/issues/1079) — a signed-out user who taps Polymarket's Connect wallet (or any other Polymarket gate) still gets the email-only sheet. That ticket adds a Solana wallet option and Google. Email backup and the hosted export page stay as later work.
+## My account and recovery
 
-## Email-first
+The avatar opens **My account** for a signed-in user. It shows the identity, separate Solana and EVM statuses, and available addresses with **Copy**. A wallet can require setup while another is usable.
 
-```mermaid
-flowchart TD
-  A[Enters email or Google and code] --> B[Both embedded wallets made at sign-in]
-  B --> C[Solana for Spot, Meteora, Phoenix, Pacifica]
-  B --> D[EVM for Polymarket]
-  B --> L[Later connects Phantom or Seeker]
-  L --> W[Link with Solana on the same account]
-  C --> E[Acts in the same app]
-  D --> E
-  W --> E
-```
+| Situation | Android behavior |
+| --- | --- |
+| Returning email user | On app open, MyBoon checks both embedded wallets independently. It attempts to restore recorded wallets and only requests creation when one is missing. |
+| External wallet unavailable | Reconnect the Solana address used for sign-in. If the address differs, the sheet asks for the original wallet. To use a different account, log out first. |
+| Sign-in succeeded but setup failed | Retry wallet setup without repeating the email code, or log out on the first failure. The old three-failure threshold no longer applies. |
+| Wallet needs recovery | **Restore wallet** uses Privy recovery for the existing embedded wallet. A failed attempt leaves retry and logout available. |
+| Logout succeeds | MyBoon clears the external wallet session when present, clears chain activation, signs out of Privy and resets the email and code fields. Reopening starts a fresh sign-in. |
 
-Both wallets are created right after the email code. Existing email users with no EVM wallet yet get one silently on their next app open. If they later connect Phantom or Seeker, the app links that wallet to the same account (`useLinkWithSiws`). It never starts a new login, so they do not end up with two accounts.
+## Signing and export
 
-## External-wallet-first
+The sign-in signature proves control of the Solana address. It does not approve a trade. Android sign-in accepts both a detached signature and a signed message containing the original challenge and signature. The latter is checked against the challenge before extracting the signature.
 
-```mermaid
-flowchart TD
-  A[Connects Phantom or Seeker] --> B[Sign in with Solana]
-  B --> C[External wallet is the main Privy account]
-  C --> D[Uses Solana apps as usual]
-  C --> E[Opens Polymarket]
-  E --> F[Embedded EVM attached to this account]
-  C --> G[Optional: link email as a backup]
-```
+Swap shows the rate, slippage and minimum received, with fees in the details. The user swipes to confirm before the wallet signs. Keep these checks in Swap.
 
-The external wallet is the main account (`useLoginWithSiws`). They never get an embedded Solana wallet. The EVM wallet is made only when they first open Polymarket, and it is attached to this same account. Email is optional (`useLinkEmail`). Sign-In With Solana on a device is untested, and iOS is not covered.
+For supported embedded accounts, **Export / recovery** opens Privy Home. The external Solana key stays with the user's wallet. Email backup linking and a MyBoon-hosted EVM export flow for wallet-only users are outside the current implementation.
 
-## Export
+## Known exceptions
 
-```mermaid
-flowchart TD
-  E[Email-first user] --> H[Privy Home]
-  H --> K[Exports the embedded key]
-  X[Wallet-login user] --> P[Our export page on our domain]
-  P --> W[Wallet login, same Privy app]
-  W --> K2[Exports the EVM key]
-  X --> S[Solana key stays in Phantom or Seeker]
-```
+- Phoenix's external-wallet entry can still link a new wallet to an active email session. That path predates the logout-first decision and remains separate work.
+- A signed-in user starting EVM setup from a Polymarket market screen can still receive a retry alert. The account sheet remains accessible through the avatar.
 
-The app never reads a private key. Privy Home rejects wallet logins, so wallet-login users export from a page we host on our domain (same Privy app, wallet login, then `exportWallet`). Email-first users can still use Privy Home, which Bibhu has tested. The external Solana key is not exported; it already lives in Phantom or Seeker.
+## Evidence and history
 
-## Disconnect
-
-```mermaid
-flowchart TD
-  A[User disconnects] --> B[One shared sign-out]
-  B --> C[Signs out of Privy]
-  B --> D[Clears the external wallet session]
-  C --> E[App is signed out everywhere]
-  D --> E
-```
-
-Disconnect also signs out of Privy. This is one shared state (`signOut.ts` `runFullSignOut` / `useSheetDisconnect.ts`), not a flag kept on each screen.
-
-## Risk
-
-Losing the wallet with no email backup and no export means losing the EVM funds.
-
-## Existing-user rule
-
-An existing email user who connects a wallet uses `useLinkWithSiws` on the current account. Never a new login.
-
-## Build order
-
-1. Shared disconnect and the post-sign-in crash fix. Shipped Nov 27, 2026 in issue [#947](https://github.com/b-bhu/myboon/issues/947) ([PR #949](https://github.com/b-bhu/myboon/pull/949)).
-2. Sign-In With Solana plus EVM when they open Polymarket. Phone-side SIWS shipped Nov 27, 2026 in issue [#948](https://github.com/b-bhu/myboon/issues/948) ([PR #950](https://github.com/b-bhu/myboon/pull/950)). The [#1073](https://github.com/b-bhu/myboon/issues/1073) gaps — silent EVM for a signed-in user, both wallets at email or Google sign-in, and web SIWS — closed in [PR #1074](https://github.com/b-bhu/myboon/pull/1074) on Dec 7, 2026. The remaining signed-out Polymarket gate work is in issue [#1079](https://github.com/b-bhu/myboon/issues/1079). Sign-In With Solana on a device is still untested, and iOS is not covered.
-3. Optional email backup and the hosted export page. Later work. Not started.
-
-Round 1 decisions stay (both wallets at email sign-in, silent EVM for existing email users, EVM for external users only on Polymarket, one shared disconnect), except this supersedes "external users get EVM via email or Google" and "export through Privy Home for wallet-login users."
+- [Shared sign-out](https://github.com/b-bhu/myboon/pull/949), [Solana sign-in](https://github.com/b-bhu/myboon/pull/950), [embedded wallet setup](https://github.com/b-bhu/myboon/pull/1074) and [signed-out Polymarket entry](https://github.com/b-bhu/myboon/pull/1080) established the original flows.
+- [Solana access changes](https://github.com/b-bhu/myboon/pull/1341) separated account restoration from Solana access. [Android signature handling](https://github.com/b-bhu/myboon/pull/1346) was verified with a disposable Solana Mobile Fake Wallet account through sign-in and cold restart. No transfer was sent.
+- The latest Android sheet tests simulate a first setup timeout, logout, reopening with a blank email, and a fresh external wallet login. They also cover restored sessions and connected-account logout confirmation. These tests use simulated providers. Live recovery on a replacement device remains unverified.
