@@ -1,14 +1,36 @@
-# MyBoon V4 Design
+# Entity Management — V4 Design
 
-> **Updated Oct 31, 2026 from team review on #545.**
+[[Entity Management|Entity-Management]] / **Version 4 (current)**
+
+## Overview
+
+Each incoming report is a *signal*. Several signals can describe one real-world development. The job of these three roles is to build a useful history for each entity, with a way to trace developments back to their sources.
+
+For example, three outlets reported the same trader’s shrinking profit on an ANT short. That gives us three sources. It does not establish three developments or even that the trade matters to Anthropic.
+
+## Scout
+
+Collect the signal and preserve its source, link, timing and available text. A title or short excerpt may be all we have. Keeping the source lets someone check what the report actually said.
+
+## Analyst
+
+Read the available text, identify the main subject and use the existing catalog to recommend **one primary entity**. Earlier trials with several destinations put incidental mentions on too many shelves. A single recommendation keeps each history focused.
+
+In the current implementation, the Analyst first decides whether to keep or ignore the signal. An ignore ends processing before entity lookup. For a keep, the Analyst looks for active entities among the predicted types, prioritizes matching names and aliases, and asks the decision model to choose one candidate or none. A miss is recorded without creating an entity.
+
+The ANT example shows why a miss deserves investigation. Anthropic was already in the catalog as an organization. The three reports lacked a matching ANT alias, and none of the predicted types included organizations. Adding an alias alone would still leave that shelf outside those searches.
+
+## Entity Manager
+
+Use the recommended shelf’s existing history to decide what the signal adds. Check whether it repeats a development, provides background or contributes a distinct update. Keep the collection useful to the next reader. A correct entity match alone does not justify a new entry.
+
+In the ANT example, the Analyst found no destination. If it had recommended Anthropic, the next question would have been whether one trader’s changing profit added anything meaningful to Anthropic’s history.
+
+---
+
+**Reading the dated notes below.** They preserve the design as it evolved. Rollout flags and statements about what was live describe the dates shown. The database schema is called `atlas`. It stores the work of the three roles above.
 
 **Status:** Approved by Bucket, Oct 24, 2026 (Rounds 1–5). Living document. **Updated Nov 6, 2026:** scout → analyst wiki matches live main (handoff-only after #571/#573/#592; shortlist hard-cap 40 including aliases). See [Scout and analyst pipeline (Nov 6)](#scout-and-analyst-pipeline-nov-6-2026-matches-main). **Updated Nov 5, 2026** (D40, #571/PR #581): handoff schema. **Updated Nov 4, 2026** (D37, #567/#570): type-first matching. **Updated Oct 29, 2026** (D35, D36): LLM-session analyst. **Updated Oct 27, 2026** ([[Decision-Log]] D30–D34): see [Current design (Oct 27)](#current-design-oct-27-2026). Older sections kept and marked where superseded.
-
-> Naming (Oct 25): the component formerly called "library" is now **Atlas** (`atlas` schema).
-
-**In one line:** V4 is Atlas, a headless store of news, context and events, built as four decoupled stages (scout → analyst → entity manager → Atlas) joined by Postgres queues. _(Oct 27: no queue tables; status and claims live on `atlas.signals`, see D30.)_ We build it completely and to production standard, then switch MyBoon over in one go.
-
-**App side:** see [[Feed]] for the home screen that reads this pipeline (topic mosaic, topic detail, and the front end to back end table).
 
 ## Scout and analyst pipeline (Nov 6, 2026, matches main)
 Checked against `main` @ `99431794` (Backend Dev read-only). Workers shipped (#571/#580/#585/#592); shortlist hard-cap including aliases (#573). **This section wins wherever older sections disagree.** Pipeline stays **off** until Bucket says go (`SCOUT_ENABLED` / `ANALYST_ENABLED` default false).

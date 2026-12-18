@@ -1,6 +1,7 @@
 # MyBoon Wiki
 - [[Sprint 5 CoinGecko integration|Sprint-5-CoinGecko]] — review build, rollout order, verification and open release gates
-- [[V4-Design]]
+- [[Entity Management|Entity-Management]] — how MyBoon builds a history for each subject
+  - [[V4 Design|V4-Design]] — current version
 - [[Feed]] — Feed home: latest updates, developing stories, calendar
 - [[Wallet]] — Wallet: action panel (swap, move, send, receive), portfolio, app view
 - [[Wallet Connection|Wallet-Connection]] — how a user connects: email or an external Solana wallet, Solana and EVM
