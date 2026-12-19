@@ -2,7 +2,51 @@
 
 MyBoon sticks market context to the next action — understand why it moved, then act in the same app.
 
-## Approved beta design · 13 December 2026
+## Latest · 19 December 2026
+
+[Issue #1375](https://github.com/b-bhu/myboon/issues/1375) and [merged PR #1383](https://github.com/b-bhu/myboon/pull/1383) introduced grouped reports, Ticks and the full-screen reader. [PR #1395](https://github.com/b-bhu/myboon/pull/1395) contains the rounded cards and simplified header that were previewed on Android. Check the PR for merge status. [[Decision Log|Decision-Log]] entries D74–D76 explain the choices.
+
+### What a card represents
+
+Latest opens with the newest topic first. One card collects **published Latest Updates** for the same entity over a rolling **48 hours**. Each tick is one distinct report. Stories carries the broader entity history. An unclassified report stays on its own.
+
+- One report shows its headline and time. Multiple reports show the selection and a neighbor. Touch or slide the right-hand ticks to move through that card, newest at the top. The card keeps its height. Tap a headline to open that exact report.
+- When a card has a chart, publication dots locate reports in time. Slide horizontally to inspect an hourly close and select the nearest report. The percentage beside the quote spans the chart window.
+- The card revision keeps the connected tabs and separates topics with inset, rounded cards. It removes the global clock, date, window help and visible CoinGecko credit from Latest. Report times, chart periods and the underlying price source remain. Other tabs are unchanged.
+
+### Why more ticks appear after opening
+
+The phone requests `GET /latest-updates/timeline?limit=15` across all topics, newest first. On first load it displays each page and automatically follows the cursor until it passes the cutoff or runs out of reports. It drops duplicate report IDs and groups by entity slug. A Binance card can start with two reports and gain older ticks as more pages arrive. A visible count during initial loading is provisional. There is no per-entity history request here.
+
+While Latest is active, refresh runs every five minutes and readers can pull to refresh. An existing edition stays visible until the refresh succeeds. Interactions defer visible replacements. An interrupted initial load can keep the pages already shown and offer a retry for older updates. The grouped screen has no Saved, Resume or visit counter.
+
+### Reading and acting
+
+The reader opens with the publication time, headline and opening paragraph. A qualifying chart follows, then the remaining paragraphs. Switch reports with the reader's ticks. A verified Story link opens the wider context. Direct links can open a specific older report outside the list window.
+
+| Question | Rule |
+| --- | --- |
+| When is a chart shown? | A card can use a qualifying attachment from any report in its group. The reader checks the selected report's own attachment. The coin key must match the entity slug, the instrument must be `coin:<slug>` and the editorial chart intent must validate. A BTC mention in a Binance report alone cannot produce a BTC chart. |
+| Which prices appear? | The client requests hourly USD history ending at the last completed hour. A full chart uses 49 consecutive closes for 48 hours. The reader marks publication and measures change from the first close at or after publication. Until then it shows a waiting state. Inspecting an earlier point labels it as preceding the report. |
+| What if prices are missing? | Ineligible reports stay readable without a chart. Eligible reports show a placeholder while prices load and offer retry for missing or incomplete history. |
+| When does Act appear? | A separate destination check must resolve an unambiguous approved target. Phoenix, Spot and Wallet Swap can appear in a thin strip fixed below the scrolling text. With no usable routes the strip disappears. A failed lookup offers retry. Tapping rechecks the target before opening it. This never submits a transaction. |
+
+### Reproduce the design review
+
+Open [the pinned Feed mock](https://github.com/b-bhu/myboon/blob/7c8cb55b191e80543e229f00eb0bfdf20a4c7669/docs/design/feed.html) from a checkout of the full repository. It uses captured reports, prices and destination previews. Live pagination, wallet execution and network timing are outside the mock.
+
+```sh
+git fetch origin 7c8cb55b191e80543e229f00eb0bfdf20a4c7669
+git archive --format=zip --output=latest-review.zip 7c8cb55b191e80543e229f00eb0bfdf20a4c7669 docs/design apps/web/public/landing apps/web/public/wallet-mock
+```
+
+Extract the archive and open `docs/design/feed.html` in a browser. Check Bitcoin with Ticks, a price chart and the Phoenix preview. Compare Binance without a chart or action strip. Try `?scenario=missing` for price retry, or `?scenario=loading`, `?scenario=empty` and `?scenario=error` for list states.
+
+**Code references** · [Paging](https://github.com/b-bhu/myboon/blob/7c8cb55b191e80543e229f00eb0bfdf20a4c7669/apps/hybrid-expo/features/feed/use-timeline.ts) · [Grouping](https://github.com/b-bhu/myboon/blob/7c8cb55b191e80543e229f00eb0bfdf20a4c7669/apps/hybrid-expo/features/feed/latest-groups.ts) · [Cards](https://github.com/b-bhu/myboon/blob/7c8cb55b191e80543e229f00eb0bfdf20a4c7669/apps/hybrid-expo/features/feed/components/latest-list.tsx) · [Market checks](https://github.com/b-bhu/myboon/blob/7c8cb55b191e80543e229f00eb0bfdf20a4c7669/apps/hybrid-expo/features/feed/latest-market.ts) · [Reader](https://github.com/b-bhu/myboon/blob/7c8cb55b191e80543e229f00eb0bfdf20a4c7669/apps/hybrid-expo/features/feed/components/LatestReader.tsx) · [Destinations](https://github.com/b-bhu/myboon/blob/7c8cb55b191e80543e229f00eb0bfdf20a4c7669/apps/hybrid-expo/features/feed/use-latest-links.ts)
+
+## Historical beta design · 13 December 2026
+
+The previous review below records the earlier Replay, Compare and Act design. Use the December 19 section above for Latest.
 
 The [[Sprint 5 review build|Sprint-5-CoinGecko]] adds asset inheritance, public Story review and four Feed tabs. [[Decisions D70–D73|Decision-Log]] cover the reasoning. Use [PR #1263](https://github.com/b-bhu/myboon/pull/1263) to check the implementation and deployment dependencies.
 
@@ -16,7 +60,7 @@ Start on **Latest** to catch up in publication order. **Stories** follows an ent
 
 ## Earlier Feed design
 
-The diagrams, requirements and acceptance notes below describe the previous carousel design. For the approved beta behavior, use the linked decisions and issues.
+The diagrams, requirements and acceptance notes below describe the earlier carousel design. The current Latest behavior is documented at the top of this page.
 
 Feed is the first screen. It shows the newest updates, the stories that are still moving, and the next event on the calendar, so someone can understand why it moved and act in the same app.
 

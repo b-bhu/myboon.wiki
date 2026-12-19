@@ -1,5 +1,7 @@
 # Sprint 5 · CoinGecko integration
 
+> This is the December 13 review snapshot. See [[Feed]] and [[Decision Log|Decision-Log]] D74–D76 for the subsequent Latest cards, Ticks, chart and Act behavior.
+
 **13 December 2026** · [Draft PR #1263](https://github.com/b-bhu/myboon/pull/1263) · [Sprint 5 issues](https://github.com/b-bhu/myboon/milestone/8) · [Reviewed code](https://github.com/b-bhu/myboon/tree/acb4bb74bd5829bb3510f6d2a20ad063c323ae56) · [CI](https://github.com/b-bhu/myboon/actions/runs/49142548223)
 
 This records what was tested at `acb4bb74`. The branch passed CI. The hosted API still lacked several new routes during verification. No production migrations, deployment, Story activation or intelligence restart took place.

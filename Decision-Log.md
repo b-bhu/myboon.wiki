@@ -2,6 +2,22 @@
 
 One entry per big decision: what we chose, why, and what we rejected. Newest first.
 
+## 2026-12-19 — Feed · Latest
+
+[[Feed behavior and mock|Feed]] · [Grouped reader #1383](https://github.com/b-bhu/myboon/pull/1383) · [Card revision #1395](https://github.com/b-bhu/myboon/pull/1395)
+
+### D74. Group published reports by entity
+
+Repeated headlines and charts buried other topics. Show one card per entity over the last 48 hours, ordered by the newest report. Keep a neighboring headline visible and use Ticks for the rest. Each tick represents a published Latest Update. Stories still owns the longer entity timeline. The existing API pages across entities, so the first load can add ticks progressively. No new narrative classifier, visit counter or Resume step is needed.
+
+### D75. Let the reader finish the report and act from the same screen
+
+Keep the opening paragraph above the optional price chart and the remaining body below it. The chart shows hourly closes around the publication marker and uses the first close at or after publication as its reference. The selected report must qualify independently. An exchange headline mentioning a coin cannot establish that link by itself. Act stays within reach in a thin fixed strip only when approved destinations resolve. Keep the destination recheck from D73. These choices supersede the Latest presentation in D67, D69 and D71, including Replay and Compare. The editor still owns the body.
+
+### D76. Restore the Feed card treatment
+
+Keep the underlined tabs connected to the header and separate topics with the existing rounded Feed cards. Remove the extra window and timezone row and the visible provider credit in Latest. Preserve each report's timestamp and label the change period beside the price. CoinGecko still supplies the price history. The credit change is scoped to the card revision and needs an attribution review before release.
+
 ## 2026-12-13 — CoinGecko and the return visit
 
 **Status** — Product decisions for the [[Sprint 5 review build|Sprint-5-CoinGecko]]. [PR #1263](https://github.com/b-bhu/myboon/pull/1263) contains the implementation. Deployment and Story activation are separate decisions.
