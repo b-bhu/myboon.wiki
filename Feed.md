@@ -2,6 +2,8 @@
 
 MyBoon sticks market context to the next action — understand why it moved, then act in the same app.
 
+See [[Notifications]] for the Feed bell, Story alerts, price crossings and how a tap opens a specific Latest report.
+
 ## Latest · 19 December 2026
 
 [Issue #1375](https://github.com/b-bhu/myboon/issues/1375) and [merged PR #1383](https://github.com/b-bhu/myboon/pull/1383) introduced grouped reports, Ticks and the full-screen reader. [PR #1395](https://github.com/b-bhu/myboon/pull/1395) contains the rounded cards and simplified header that were previewed on Android. Check the PR for merge status. [[Decision Log|Decision-Log]] entries D74–D76 explain the choices.

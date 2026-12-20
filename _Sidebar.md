@@ -12,6 +12,7 @@
     - [Analyst](https://github.com/b-bhu/myboon/wiki/V4-Design#analyst)
     - [Entity Manager](https://github.com/b-bhu/myboon/wiki/V4-Design#entity-manager)
 - [[Feed]]
+- [[Notifications]]
 - [[Wallet]]
 - [[Wallet Connection|Wallet-Connection]]
 - [[Product-Improvement-Plan]]

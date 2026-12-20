@@ -3,6 +3,7 @@
 - [[Entity Management|Entity-Management]] — how MyBoon builds a history for each subject
   - [[V4 Design|V4-Design]] — current version
 - [[Feed]] — Feed home: latest updates, developing stories, calendar
+- [[Notifications]] — Android opt-in, editorial selection, BTC/SOL price alerts and delivery checks
 - [[Wallet]] — Wallet: action panel (swap, move, send, receive), portfolio, app view
 - [[Wallet Connection|Wallet-Connection]] — how a user connects: email or an external Solana wallet, Solana and EVM
 - [[Apps]] — the apps MyBoon connects to; [[Apps: Meteora|Apps-Meteora]] is the first page (draft)
